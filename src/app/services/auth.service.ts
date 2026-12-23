@@ -12,6 +12,10 @@ export class AuthService {
 
   constructor(private api: ApiService) {
     this.loadInitialUser();
+    // Changement de compte dans un autre onglet : ne pas garder l'ancienne identité affichée
+    window.addEventListener('storage', event => {
+      if (event.key === 'yiri_user' || event.key === null) window.location.reload();
+    });
   }
 
   private loadInitialUser(): void {
@@ -23,14 +27,13 @@ export class AuthService {
         // Verify with server
         this.api.get<{ user: User }>('auth/me').subscribe({
           next: (res) => {
-            this.setUser(res.user, token);
+            // Ignorer la réponse si la session a changé entre-temps
+            if (localStorage.getItem('yiri_token') === token) this.setUser(res.user, token);
           },
-          error: () => {
-            this.logout();
-          }
+          error: () => {} // un 401 est traité par AuthInterceptor ; une coupure réseau ne déconnecte pas
         });
       } catch (e) {
-        this.logout();
+        this.clearSession();
       }
     }
   }
@@ -79,7 +82,24 @@ export class AuthService {
     );
   }
 
+  public forgotPassword(email: string): Observable<{ message: string }> {
+    return this.api.post('auth/forgot-password', { email });
+  }
+
+  public resetPassword(payload: { token: string; email: string; password: string; password_confirmation: string }): Observable<{ message: string }> {
+    // Le serveur ferme toutes les sessions du compte : celle de ce navigateur aussi
+    return this.api.post<{ message: string }>('auth/reset-password', payload).pipe(tap(() => this.clearSession()));
+  }
+
   public logout(): void {
+    if (localStorage.getItem('yiri_token')) {
+      // Révoque le jeton côté serveur ; la session locale est effacée dans tous les cas
+      this.api.post('auth/logout', {}).subscribe({ error: () => {} });
+    }
+    this.clearSession();
+  }
+
+  public clearSession(): void {
     localStorage.removeItem('yiri_token');
     localStorage.removeItem('yiri_user');
     this.currentUserSubject.next(null);
@@ -89,19 +109,5 @@ export class AuthService {
     localStorage.setItem('yiri_token', token);
     localStorage.setItem('yiri_user', JSON.stringify(user));
     this.currentUserSubject.next(user);
-  }
-
-  /**
-   * One-click demo role switcher for quick QA and review
-   */
-  public quickLoginAs(role: 'ADMIN' | 'VENDOR' | 'DELIVERY_AGENT' | 'BUYER'): Observable<any> {
-    const roleAccounts = {
-      ADMIN: { email: 'admin@yiriv2.com', password: 'password123' },
-      VENDOR: { email: 'vendor1@techglobal.com', password: 'password123' },
-      DELIVERY_AGENT: { email: 'livreur1@express.com', password: 'password123' },
-      BUYER: { email: 'buyer1@importcorp.com', password: 'password123' },
-    };
-
-    return this.login(roleAccounts[role]);
   }
 }

@@ -6,17 +6,17 @@
         Y
       </div>
       <h1 class="text-2xl font-black text-slate-900 mt-2">
-        {{ mode === 'login' ? 'Connexion Espace Membre' : 'Créer un Compte International' }}
+        {{ titles[mode][0] }}
       </h1>
       <p class="text-xs text-slate-500">
-        {{ mode === 'login' ? 'Accédez à votre espace Acheteur, Boutique ou Livreur.' : 'Rejoignez la place de marché internationale.' }}
+        {{ titles[mode][1] }}
       </p>
     </div>
 
     <!-- Mode Switcher Tabs -->
-    <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-bold">
+    <div *ngIf="mode === 'login' || mode === 'register'" class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-bold">
       <button 
-        (click)="mode = 'login'"
+        (click)="setMode('login')"
         [class.bg-white]="mode === 'login'"
         [class.shadow-sm]="mode === 'login'"
         [class.text-slate-900]="mode === 'login'"
@@ -26,7 +26,7 @@
       </button>
 
       <button 
-        (click)="mode = 'register'"
+        (click)="setMode('register')"
         [class.bg-white]="mode === 'register'"
         [class.shadow-sm]="mode === 'register'"
         [class.text-slate-900]="mode === 'register'"
@@ -41,29 +41,8 @@
       ⚠️ {{ errorMessage }}
     </div>
 
-    <!-- Demo Credentials Helper (Click to fill login form) -->
-    <div *ngIf="mode === 'login'" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-2">
-      <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-        Identifiants de démonstration (cliquer pour pré-remplir le formulaire) :
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" (click)="fillCredentials('ADMIN')" class="bg-white border border-slate-200 hover:border-amber-400 p-2 rounded text-[11px] text-slate-800 text-left transition shadow-xs">
-          <div class="font-bold text-slate-900">👑 Administrateur</div>
-          <div class="text-[10px] text-slate-500 truncate">admin@yiriv2.com</div>
-        </button>
-        <button type="button" (click)="fillCredentials('VENDOR')" class="bg-white border border-slate-200 hover:border-amber-400 p-2 rounded text-[11px] text-slate-800 text-left transition shadow-xs">
-          <div class="font-bold text-slate-900">🏬 Vendeur</div>
-          <div class="text-[10px] text-slate-500 truncate">vendor1@shenzhentech.cn</div>
-        </button>
-        <button type="button" (click)="fillCredentials('DELIVERY_AGENT')" class="bg-white border border-slate-200 hover:border-amber-400 p-2 rounded text-[11px] text-slate-800 text-left transition shadow-xs">
-          <div class="font-bold text-slate-900">🛵 Livreur</div>
-          <div class="text-[10px] text-slate-500 truncate">livreur1@express.com</div>
-        </button>
-        <button type="button" (click)="fillCredentials('BUYER')" class="bg-white border border-slate-200 hover:border-amber-400 p-2 rounded text-[11px] text-slate-800 text-left transition shadow-xs">
-          <div class="font-bold text-slate-900">🛒 Acheteur</div>
-          <div class="text-[10px] text-slate-500 truncate">buyer@yiriv2.com</div>
-        </button>
-      </div>
+    <div *ngIf="infoMessage" class="bg-emerald-50 text-emerald-800 text-xs font-semibold p-3 rounded-lg border border-emerald-200">
+      ✓ {{ infoMessage }}
     </div>
 
     <!-- Login Form -->
@@ -74,18 +53,22 @@
           type="email" 
           [(ngModel)]="loginEmail" 
           name="email"
-          placeholder="admin@yiriv2.com"
+          autocomplete="username"
+          placeholder="vous@exemple.com"
           required
           class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium" />
       </div>
 
       <div>
-        <label class="font-bold text-slate-700 block mb-1">Mot de Passe *</label>
-        <input 
+        <div class="flex items-center justify-between mb-1">
+          <label for="loginPassword" class="font-bold text-slate-700">Mot de Passe *</label>
+          <button type="button" (click)="setMode('forgot')" class="font-bold text-amber-700 hover:underline">Mot de passe oublié ?</button>
+        </div>
+        <input id="loginPassword"
           type="password" 
           [(ngModel)]="loginPassword" 
           name="password"
-          placeholder="password123"
+          autocomplete="current-password"
           required
           class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium" />
       </div>
@@ -97,6 +80,32 @@
         <span *ngIf="isLoading" class="animate-spin">⚙️</span>
         <span>Accéder à Mon Espace</span>
       </button>
+    </form>
+
+    <!-- Mot de passe oublié -->
+    <form *ngIf="mode === 'forgot'" (ngSubmit)="onForgot()" class="space-y-4 text-xs">
+      <div>
+        <label for="forgotEmail" class="font-bold text-slate-700 block mb-1">Adresse E-mail *</label>
+        <input id="forgotEmail" type="email" [(ngModel)]="loginEmail" name="email" autocomplete="username" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium" />
+      </div>
+      <button type="submit" [disabled]="isLoading || !loginEmail" class="w-full bg-alibaba-orange hover:bg-alibaba-hover text-white font-black text-xs py-3 rounded-lg shadow-md transition disabled:opacity-50">Recevoir le lien</button>
+      <button type="button" (click)="setMode('login')" class="w-full text-center font-bold text-slate-600 hover:text-slate-900 underline">Retour à la connexion</button>
+    </form>
+
+    <!-- Nouveau mot de passe -->
+    <form *ngIf="mode === 'reset'" (ngSubmit)="onReset()" class="space-y-4 text-xs">
+      <input type="email" [ngModel]="loginEmail" name="email" autocomplete="username" readonly aria-label="Adresse e-mail du compte" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-600" />
+      <div>
+        <label for="newPassword" class="font-bold text-slate-700 block mb-1">Nouveau mot de passe *</label>
+        <input id="newPassword" type="password" [(ngModel)]="newPassword" name="newPassword" minlength="10" maxlength="72" autocomplete="new-password" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium" />
+        <p class="text-[11px] text-slate-500 mt-1">10 caractères minimum, avec des lettres et des chiffres.</p>
+      </div>
+      <div>
+        <label for="newPasswordConfirm" class="font-bold text-slate-700 block mb-1">Confirmer le mot de passe *</label>
+        <input id="newPasswordConfirm" type="password" [(ngModel)]="newPasswordConfirm" name="newPasswordConfirm" maxlength="72" autocomplete="new-password" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 font-medium" />
+      </div>
+      <button type="submit" [disabled]="isLoading || !newPassword || !newPasswordConfirm" class="w-full bg-alibaba-orange hover:bg-alibaba-hover text-white font-black text-xs py-3 rounded-lg shadow-md transition disabled:opacity-50">Enregistrer le mot de passe</button>
+      <button type="button" (click)="setMode('login')" class="w-full text-center font-bold text-slate-600 hover:text-slate-900 underline">Retour à la connexion</button>
     </form>
 
     <!-- Register Form -->
@@ -121,8 +130,8 @@
       </div>
 
       <div>
-        <label class="font-bold text-slate-700 block mb-1">Téléphone Mobile *</label>
-        <input type="text" [(ngModel)]="regPhone" name="phone" placeholder="+225 ..." required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-800" />
+        <label for="regPhone" class="font-bold text-slate-700 block mb-1">Téléphone Mobile *</label>
+        <app-phone-input inputId="regPhone" [(value)]="regPhone"></app-phone-input>
       </div>
 
       <!-- Extra fields for Vendor -->
@@ -132,14 +141,15 @@
           <input type="text" [(ngModel)]="regStoreName" name="storeName" required class="w-full border border-amber-300 rounded-lg px-3 py-2 font-bold" />
         </div>
         <div>
-          <label class="font-bold text-slate-800 block mb-1">Pays du Fournisseur</label>
-          <input type="text" [(ngModel)]="regStoreCountry" name="storeCountry" class="w-full border border-amber-300 rounded-lg px-3 py-2" />
+          <label for="storeCountry" class="font-bold text-slate-800 block mb-1">Pays du Fournisseur</label>
+          <app-country-select inputId="storeCountry" [(value)]="regStoreCountry"></app-country-select>
         </div>
       </div>
 
       <div>
         <label class="font-bold text-slate-700 block mb-1">Mot de Passe *</label>
-        <input type="password" [(ngModel)]="regPassword" name="password" minlength="6" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-800" />
+        <input type="password" [(ngModel)]="regPassword" name="password" minlength="10" maxlength="72" autocomplete="new-password" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-800" />
+        <p class="text-[11px] text-slate-500 mt-1">10 caractères minimum, avec des lettres et des chiffres.</p>
       </div>
 
       <button 

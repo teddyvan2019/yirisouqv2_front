@@ -10,7 +10,7 @@
         Traçabilité de Livraison en Direct
       </h1>
       <p class="text-xs text-slate-300 mb-6">
-        Entrez votre code de suivi (ex: TRK-YIRI-883910) pour visualiser en direct l'avancement du coursier et la confirmation de remise.
+        Entrez votre code de suivi (ex: YIRI-TRK-1A2B3C4D) pour visualiser en direct l'avancement du coursier et la confirmation de remise.
       </p>
 
       <div class="flex items-center gap-2 bg-white/10 p-1.5 rounded-xl border border-white/20">
@@ -18,7 +18,7 @@
           type="text" 
           [(ngModel)]="searchCode" 
           (keyup.enter)="onSearch()"
-          placeholder="Code de suivi (ex: TRK-YIRI-883910)"
+          placeholder="Code de suivi (ex: YIRI-TRK-1A2B3C4D)"
           class="flex-1 bg-transparent px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none font-mono font-bold" />
         <button 
           (click)="onSearch()"
@@ -138,12 +138,11 @@
 
           <div *ngIf="delivery.courier" class="flex items-center gap-3">
             <img 
-              [src]="delivery.courier.avatar || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150'" 
+              src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150"
               class="w-14 h-14 rounded-full object-cover border border-slate-200" 
               alt="Livreur" />
             <div>
               <h4 class="font-black text-sm text-slate-900">{{ delivery.courier.name }}</h4>
-              <p class="text-xs text-slate-500 font-semibold">{{ delivery.courier.phone }}</p>
               <span class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full mt-1 inline-block">
                 Livreur Express Agréé
               </span>
@@ -162,12 +161,6 @@
             <div>
               <span class="text-slate-400 block text-[10px] uppercase font-bold">Point de chute (Client) :</span>
               <span class="font-semibold text-slate-800">{{ delivery.dropoff_address }}</span>
-            </div>
-            <div *ngIf="delivery.proof_of_delivery_note">
-              <span class="text-slate-400 block text-[10px] uppercase font-bold">Preuve de réception :</span>
-              <span class="font-bold text-emerald-700 bg-emerald-50 p-1.5 rounded block mt-0.5">
-                {{ delivery.proof_of_delivery_note }}
-              </span>
             </div>
           </div>
         </div>

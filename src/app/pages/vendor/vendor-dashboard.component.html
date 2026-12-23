@@ -1,0 +1,143 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-lg font-black text-slate-900">Activité de la boutique</h2>
+    <div role="group" aria-label="Période" class="flex bg-slate-100 rounded-lg p-1 text-xs font-bold">
+      <button *ngFor="let p of periods" type="button" (click)="load(p)" [attr.aria-pressed]="days === p"
+        [ngClass]="days === p ? 'bg-white shadow-sm text-slate-900' : 'text-slate-600'" class="px-3 py-1.5 rounded-md">{{ p }} jours</button>
+    </div>
+  </div>
+
+  <p *ngIf="!data && isLoading" class="text-sm text-slate-600">Chargement…</p>
+  <button *ngIf="!data && !isLoading" type="button" (click)="load(days)" class="text-sm font-bold underline">Réessayer</button>
+
+  <ng-container *ngIf="data">
+    <!-- À traiter -->
+    <section class="bg-white rounded-xl border border-slate-200 p-5">
+      <h3 class="text-sm font-black text-slate-900 mb-3">À traiter</h3>
+      <p *ngIf="pending.length === 0" class="text-sm text-slate-600">Rien en attente, tout est à jour.</p>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <button *ngFor="let t of pending" type="button" (click)="go.emit({ tab: t.tab, filter: t.filter })"
+          class="text-left rounded-lg border border-slate-200 p-3 hover:border-alibaba-orange transition">
+          <span class="block text-2xl font-black text-slate-900">{{ data.todo[t.key] }}</span>
+          <span class="block text-xs text-slate-700">{{ t.label }}</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Indicateurs -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4" [class.opacity-60]="isLoading">
+      <div *ngFor="let k of kpis" class="bg-white rounded-xl border border-slate-200 p-5">
+        <div class="text-xs font-bold text-slate-600">{{ k.label }}</div>
+        <div class="text-xl font-black text-slate-900 mt-1 break-words">{{ value(k) }}</div>
+        <div class="text-xs text-slate-600 mt-1">
+          <ng-container *ngIf="change(k.key) as c; else noChange">
+            <span class="font-bold" [ngClass]="c > 0 ? 'text-emerald-700' : 'text-red-700'">{{ c > 0 ? '▲ +' : '▼ ' }}{{ c }} %</span>
+          </ng-container>
+          <ng-template #noChange>{{ change(k.key) === 0 ? 'Stable' : 'Pas de comparaison' }}</ng-template>
+          <span *ngIf="change(k.key) !== null"> par rapport aux {{ data.days }} jours précédents</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ventes par jour -->
+    <section class="bg-white rounded-xl border border-slate-200 p-5" [class.opacity-60]="isLoading">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+        <h3 class="text-sm font-black text-slate-900">Ventes par jour</h3>
+        <p class="text-xs text-slate-700" aria-live="polite">
+          <ng-container *ngIf="hovered; else hint">
+            {{ hovered.date | date:'dd/MM/yyyy' }} : <strong>{{ currency.format(hovered.revenue) }}</strong>, {{ hovered.orders }} commande{{ hovered.orders > 1 ? 's' : '' }}
+          </ng-container>
+          <ng-template #hint>{{ data.current.orders ? 'Survolez ou touchez un jour pour le détail' : 'Aucune vente sur cette période' }}</ng-template>
+        </p>
+      </div>
+
+      <div class="flex gap-3" (mouseleave)="hovered = undefined">
+        <div class="h-48 flex flex-col justify-between text-[11px] text-slate-600 text-right -my-2 shrink-0">
+          <span>{{ axisLabel(axisMax) }}</span><span>{{ axisLabel(axisMax / 2) }}</span><span>0</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="relative h-48 border-b border-slate-300">
+            <div class="absolute inset-x-0 top-0 border-t border-slate-100"></div>
+            <div class="absolute inset-x-0 top-1/2 border-t border-slate-100"></div>
+            <div class="absolute inset-0 flex">
+              <div *ngFor="let d of data.series" class="flex-1 min-w-0 flex items-end justify-center px-px"
+                (mouseenter)="hovered = d" (click)="hovered = d" [class.bg-slate-100]="hovered === d">
+                <div class="w-full max-w-[24px] rounded-t bg-alibaba-hover" [style.height.%]="height(d.revenue)" [style.min-height.px]="d.revenue > 0 ? 2 : 0"></div>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-between text-[11px] text-slate-600 mt-1">
+            <span>{{ data.series[0].date | date:'dd/MM' }}</span>
+            <span>{{ data.series[data.series.length - 1].date | date:'dd/MM' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <details class="mt-4 text-xs">
+        <summary class="cursor-pointer font-bold text-slate-700">Voir les chiffres</summary>
+        <div class="max-h-64 overflow-y-auto mt-2">
+          <table class="w-full text-left">
+            <thead><tr class="text-slate-600"><th class="py-1">Jour</th><th class="py-1 text-right">Commandes</th><th class="py-1 text-right">Ventes</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let d of data.series" class="border-t border-slate-100">
+                <td class="py-1">{{ d.date | date:'dd/MM/yyyy' }}</td>
+                <td class="py-1 text-right tabular-nums">{{ d.orders }}</td>
+                <td class="py-1 text-right tabular-nums">{{ currency.format(d.revenue) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <div class="grid lg:grid-cols-2 gap-6">
+      <section class="bg-white rounded-xl border border-slate-200 p-5">
+        <h3 class="text-sm font-black text-slate-900 mb-3">Vos fonds, commission déduite</h3>
+        <dl class="text-sm space-y-2">
+          <div class="flex justify-between gap-3"><dt class="text-slate-700">Sous séquestre, versés après livraison</dt><dd class="font-bold">{{ currency.format(data.funds.held) }}</dd></div>
+          <div class="flex justify-between gap-3"><dt class="text-slate-700">Débloqués en votre faveur</dt><dd class="font-bold">{{ currency.format(data.funds.released) }}</dd></div>
+          <div class="flex justify-between gap-3 border-t border-slate-100 pt-2"><dt class="text-slate-700">Commission sur la période</dt><dd class="font-bold">{{ currency.format(data.current.fees) }}</dd></div>
+        </dl>
+      </section>
+
+      <section class="bg-white rounded-xl border border-slate-200 p-5">
+        <h3 class="text-sm font-black text-slate-900 mb-3">Meilleures ventes</h3>
+        <p *ngIf="data.top_products.length === 0" class="text-sm text-slate-600">Aucune vente sur cette période.</p>
+        <ol class="text-sm divide-y divide-slate-100">
+          <li *ngFor="let p of data.top_products" class="flex justify-between gap-3 py-2">
+            <span class="min-w-0 truncate">{{ p.name }} <span class="text-slate-600">({{ p.units }} vendus)</span></span>
+            <strong class="shrink-0">{{ currency.format(p.revenue) }}</strong>
+          </li>
+        </ol>
+      </section>
+
+      <section class="bg-white rounded-xl border border-slate-200 p-5">
+        <h3 class="text-sm font-black text-slate-900 mb-3">Stock à surveiller</h3>
+        <p *ngIf="data.low_stock_products.length === 0" class="text-sm text-slate-600">Tous vos stocks sont au-dessus du seuil d'alerte.</p>
+        <ul class="text-sm divide-y divide-slate-100">
+          <li *ngFor="let p of data.low_stock_products" class="flex justify-between gap-3 py-2">
+            <span class="min-w-0 truncate">{{ p.name }}</span>
+            <strong class="shrink-0" [class.text-red-700]="p.stock === 0">{{ p.stock === 0 ? 'Rupture' : p.stock + ' ' + p.unit }}</strong>
+          </li>
+        </ul>
+      </section>
+
+      <section class="bg-white rounded-xl border border-slate-200 p-5">
+        <div class="flex justify-between mb-3">
+          <h3 class="text-sm font-black text-slate-900">Dernières commandes</h3>
+          <button type="button" (click)="go.emit({ tab: 'orders', filter: '' })" class="text-xs font-bold text-amber-800 underline">Tout voir</button>
+        </div>
+        <p *ngIf="data.recent_orders.length === 0" class="text-sm text-slate-600">Aucune commande pour l'instant.</p>
+        <ul class="text-sm divide-y divide-slate-100">
+          <li *ngFor="let o of data.recent_orders" class="flex items-center justify-between gap-3 py-2">
+            <span class="min-w-0"><span class="block truncate font-bold">{{ o.shipping_name }}</span><span class="text-xs text-slate-600">{{ o.created_at | date:'dd/MM/yyyy' }}</span></span>
+            <span class="text-right shrink-0">
+              <strong class="block">{{ currency.formatIn(o.total_amount, o.currency) }}</strong>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" [ngClass]="status[o.status].css">{{ status[o.status].label }}</span>
+            </span>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </ng-container>
+</div>

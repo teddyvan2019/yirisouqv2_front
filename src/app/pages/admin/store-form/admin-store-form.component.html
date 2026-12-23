@@ -1,0 +1,42 @@
+<div class="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
+  <form (ngSubmit)="save()" role="dialog" aria-modal="true" aria-labelledby="store-form-title" class="bg-white rounded-2xl shadow-elevated max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto text-xs">
+    <h3 id="store-form-title" class="font-black text-base text-slate-900 border-b border-slate-100 pb-3">Modifier la boutique</h3>
+
+    <div>
+      <label for="store-name" class="font-bold text-slate-700 block mb-1">Nom *</label>
+      <input id="store-name" name="name" [(ngModel)]="form.name" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+    </div>
+    <div>
+      <label for="store-description" class="font-bold text-slate-700 block mb-1">Description</label>
+      <textarea id="store-description" name="description" [(ngModel)]="form.description" rows="3" class="w-full border border-slate-300 rounded-lg p-2.5"></textarea>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="store-country" class="font-bold text-slate-700 block mb-1">Pays *</label>
+        <app-country-select inputId="store-country" [(value)]="form.country"></app-country-select>
+      </div>
+      <div>
+        <label for="store-phone" class="font-bold text-slate-700 block mb-1">Téléphone</label>
+        <app-phone-input inputId="store-phone" [(value)]="form.phone" [country]="form.country"></app-phone-input>
+      </div>
+      <div>
+        <label for="store-email" class="font-bold text-slate-700 block mb-1">E-mail</label>
+        <input id="store-email" name="email" type="email" [(ngModel)]="form.email" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+      </div>
+    </div>
+    <div>
+      <span class="font-bold text-slate-700 block mb-1">Logo</span>
+      <app-admin-image-field [value]="form.logo" (valueChange)="form.logo = $event" label="Logo de la boutique"></app-admin-image-field>
+    </div>
+    <div>
+      <span class="font-bold text-slate-700 block mb-1">Bannière</span>
+      <app-admin-image-field [value]="form.banner" (valueChange)="form.banner = $event" label="Bannière de la boutique"></app-admin-image-field>
+    </div>
+
+    <div *ngIf="error" role="alert" class="bg-red-50 text-red-800 font-bold p-3 rounded-lg border border-red-200">{{ error }}</div>
+    <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+      <button type="button" (click)="closed.emit()" class="px-4 py-2 font-semibold text-slate-600">Annuler</button>
+      <button type="submit" [disabled]="isSaving" class="bg-alibaba-orange hover:bg-alibaba-hover text-white font-bold px-6 py-2.5 rounded-lg disabled:opacity-50">Enregistrer</button>
+    </div>
+  </form>
+</div>

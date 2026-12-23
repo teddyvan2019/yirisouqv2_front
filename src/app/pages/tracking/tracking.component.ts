@@ -38,13 +38,15 @@ export class TrackingComponent implements OnInit {
     this.isLoading = true;
     this.errorMessage = '';
 
-    this.api.get<{ tracking: Delivery }>(`deliveries/track/${code}`).subscribe({
+    this.api.get<{ tracking: Delivery }>(`deliveries/track/${encodeURIComponent(code)}`).subscribe({
       next: res => {
         this.delivery = res.tracking;
         this.isLoading = false;
       },
-      error: () => {
-        this.errorMessage = `Aucun colis trouvé avec le code de suivi '${code}'. Vérifiez le code fourni.`;
+      error: err => {
+        this.errorMessage = err.status === 404
+          ? `Aucun colis trouvé avec le code de suivi '${code}'. Vérifiez le code fourni.`
+          : 'Le suivi est momentanément indisponible. Réessayez dans une minute.';
         this.delivery = undefined;
         this.isLoading = false;
       }

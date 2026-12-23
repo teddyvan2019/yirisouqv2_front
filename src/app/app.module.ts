@@ -1,6 +1,6 @@
-import { NgModule } from '@angular/core';
+import { ErrorHandler, NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
-import { HttpClientModule } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 
@@ -18,9 +18,28 @@ import { CartComponent } from './pages/cart/cart.component';
 import { CheckoutComponent } from './pages/checkout/checkout.component';
 import { TrackingComponent } from './pages/tracking/tracking.component';
 import { AdminComponent } from './pages/admin/admin.component';
+import { AdminImageFieldComponent } from './pages/admin/image-field/admin-image-field.component';
+import { AdminCategoriesComponent } from './pages/admin/categories/admin-categories.component';
+import { AdminSiteContentComponent } from './pages/admin/site-content/admin-site-content.component';
+import { AdminProductFormComponent } from './pages/admin/product-form/admin-product-form.component';
+import { AdminStoreFormComponent } from './pages/admin/store-form/admin-store-form.component';
 import { VendorComponent } from './pages/vendor/vendor.component';
+import { VendorDashboardComponent } from './pages/vendor/vendor-dashboard.component';
+import { VendorProductsComponent } from './pages/vendor/vendor-products.component';
+import { VendorOrdersComponent } from './pages/vendor/vendor-orders.component';
+import { VendorRfqsComponent } from './pages/vendor/vendor-rfqs.component';
+import { VendorStoreComponent } from './pages/vendor/vendor-store.component';
 import { CourierComponent } from './pages/courier/courier.component';
 import { AuthComponent } from './pages/auth/auth.component';
+import { OrdersComponent } from './pages/orders/orders.component';
+import { CountrySelectComponent } from './components/country-select/country-select.component';
+import { PhoneInputComponent } from './components/phone-input/phone-input.component';
+import { LocationPickerComponent } from './components/location-picker/location-picker.component';
+import { RfqThreadComponent } from './components/rfq-thread/rfq-thread.component';
+import { RfqOfferComponent } from './components/rfq-offer/rfq-offer.component';
+import { PagerComponent } from './components/pager/pager.component';
+import { AuthInterceptor } from './services/auth.interceptor';
+import { AppErrorHandler } from './services/notice.service';
 
 @NgModule({
   declarations: [
@@ -33,9 +52,26 @@ import { AuthComponent } from './pages/auth/auth.component';
     CheckoutComponent,
     TrackingComponent,
     AdminComponent,
+    AdminImageFieldComponent,
+    AdminCategoriesComponent,
+    AdminSiteContentComponent,
+    AdminProductFormComponent,
+    AdminStoreFormComponent,
     VendorComponent,
+    VendorDashboardComponent,
+    VendorProductsComponent,
+    VendorOrdersComponent,
+    VendorRfqsComponent,
+    VendorStoreComponent,
     CourierComponent,
-    AuthComponent
+    AuthComponent,
+    OrdersComponent,
+    PagerComponent,
+    CountrySelectComponent,
+    PhoneInputComponent,
+    LocationPickerComponent,
+    RfqThreadComponent,
+    RfqOfferComponent
   ],
   imports: [
     BrowserModule,
@@ -44,7 +80,10 @@ import { AuthComponent } from './pages/auth/auth.component';
     FormsModule,
     AppRoutingModule
   ],
-  providers: [],
+  providers: [
+    { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
+    { provide: ErrorHandler, useClass: AppErrorHandler }
+  ],
   bootstrap: [AppComponent]
 })
 export class AppModule { }

@@ -2,7 +2,6 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { CartService } from '../../services/cart.service';
 import { CurrencyService } from '../../services/currency.service';
-import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-cart',
@@ -13,7 +12,6 @@ export class CartComponent {
   constructor(
     public cart: CartService,
     public currencyService: CurrencyService,
-    public auth: AuthService,
     private router: Router
   ) {}
 
@@ -31,13 +29,7 @@ export class CartComponent {
   }
 
   proceedToCheckout(): void {
-    if (!this.auth.isAuthenticated()) {
-      // Auto login as buyer or redirect to auth
-      this.auth.quickLoginAs('BUYER').subscribe({
-        next: () => this.router.navigate(['/checkout'])
-      });
-    } else {
-      this.router.navigate(['/checkout']);
-    }
+    // La garde de route demande la connexion puis ramène ici
+    this.router.navigate(['/checkout']);
   }
 }

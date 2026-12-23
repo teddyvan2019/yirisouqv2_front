@@ -1,0 +1,77 @@
+<div class="space-y-4">
+  <h2 class="text-lg font-black text-slate-900">Commandes <span class="text-slate-600 text-sm font-bold">({{ total }})</span></h2>
+  <form (ngSubmit)="load(1)" class="flex gap-2 max-w-md">
+    <input type="search" name="search" [(ngModel)]="search" aria-label="Rechercher une commande" placeholder="Numéro de commande ou client" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+    <button type="submit" class="text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Rechercher</button>
+  </form>
+  <div role="group" aria-label="Filtrer" class="flex gap-2 overflow-x-auto pb-1">
+    <button *ngFor="let f of filters" type="button" (click)="setFilter(f.id)" [attr.aria-pressed]="filter === f.id"
+      [ngClass]="filter === f.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300'"
+      class="text-xs font-bold px-3 py-1.5 rounded-full border whitespace-nowrap">{{ f.label }}</button>
+  </div>
+
+  <p *ngIf="message" role="status" class="bg-emerald-50 text-emerald-900 text-sm font-bold p-3 rounded-lg border border-emerald-200">{{ message }}</p>
+
+  <p *ngIf="!isLoading && orders.length === 0" class="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-600">
+    {{ filter || search ? 'Aucune commande ne correspond.' : 'Aucune commande pour l\'instant.' }}
+  </p>
+
+  <ul class="space-y-3" [class.opacity-60]="isLoading">
+    <li *ngFor="let o of orders" class="bg-white border border-slate-200 rounded-xl">
+      <div class="p-4 flex flex-col md:flex-row md:items-center gap-4">
+        <div class="flex-1 min-w-0">
+          <button type="button" (click)="toggle(o)" [attr.aria-expanded]="openedId === o.id" class="font-mono text-sm font-bold text-slate-900 hover:underline break-all text-left">{{ o.order_number }}</button>
+          <div class="text-xs text-slate-600 mt-1">{{ o.created_at | date:'dd/MM/yyyy HH:mm' }}, {{ o.shipping_name }}, {{ o.shipping_city }}</div>
+        </div>
+        <div class="md:w-64 shrink-0">
+          <strong class="text-sm">{{ currency.formatIn(o.total_amount, o.currency) }}</strong>
+          <div class="flex flex-wrap gap-1 mt-1">
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" [ngClass]="status[o.status].css">{{ status[o.status].label }}</span>
+            <span *ngIf="hasOpenDispute(o)" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-900">Litige en cours</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 md:w-60 md:justify-end shrink-0">
+          <button *ngIf="o.status === 'PAID'" type="button" (click)="setStatus(o, 'PROCESSING')" [disabled]="isUpdating" class="text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Commencer</button>
+          <button *ngIf="o.status === 'PAID' || o.status === 'PROCESSING'" type="button" (click)="setStatus(o, 'READY_FOR_PICKUP')" [disabled]="isUpdating"
+            class="text-xs font-bold px-3 py-1.5 rounded-lg bg-alibaba-orange text-white disabled:opacity-50">Colis prêt</button>
+          <button type="button" (click)="toggle(o)" class="text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50">{{ openedId === o.id ? 'Fermer' : 'Détails' }}</button>
+        </div>
+      </div>
+
+      <div *ngIf="openedId === o.id" class="border-t border-slate-200 p-4 grid md:grid-cols-2 gap-6 text-sm">
+        <div>
+          <h3 class="font-black mb-2">Articles</h3>
+          <ul class="divide-y divide-slate-100">
+            <li *ngFor="let it of o.items" class="flex justify-between gap-3 py-2"><span>{{ it.quantity }} × {{ it.product.name }}</span><strong class="shrink-0">{{ currency.format(it.subtotal) }}</strong></li>
+          </ul>
+          <dl class="mt-3 text-xs text-slate-700 space-y-1">
+            <div *ngIf="o.platform_fee">Commission de la plateforme : {{ currency.format(o.platform_fee) }}</div>
+            <div *ngIf="o.escrow_status">{{ escrow[o.escrow_status] }}</div>
+          </dl>
+        </div>
+        <div>
+          <h3 class="font-black mb-2">Livraison</h3>
+          <p>{{ o.shipping_name }}<br />{{ o.shipping_address }}<br />{{ o.shipping_city }}, {{ o.shipping_country }}<br />{{ o.shipping_phone }}</p>
+          <a *ngIf="directionsUrl(o) as url" [href]="url" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 font-bold text-amber-800 underline">🧭 Itinéraire vers le point de livraison</a>
+          <p *ngIf="o.notes" class="mt-2 bg-slate-50 p-2 rounded">Note du client : {{ o.notes }}</p>
+          <p *ngIf="o.delivery" class="mt-2"><a [routerLink]="['/track', o.delivery.tracking_code]" class="font-bold text-amber-800 underline">Suivre le colis {{ o.delivery.tracking_code }}</a></p>
+          <button *ngIf="canCancel(o)" type="button" (click)="setStatus(o, 'CANCELLED')" [disabled]="isUpdating" class="text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-red-700 mt-3">Annuler et rembourser</button>
+        </div>
+        <div *ngIf="o.dispute" class="md:col-span-2 bg-red-50 border border-red-200 rounded-lg p-4 space-y-3">
+          <h3 class="font-black">Litige {{ o.dispute.dispute_code }}</h3>
+          <p><strong>{{ reasons[o.dispute.reason || ''] || o.dispute.reason }}.</strong> {{ o.dispute.buyer_statement }}</p>
+          <ng-container *ngIf="hasOpenDispute(o); else closedDispute">
+            <label [for]="'reply' + o.id" class="block text-xs font-bold text-slate-700 mb-1">Votre réponse, lue par l'administrateur avant sa décision</label>
+            <textarea [id]="'reply' + o.id" [(ngModel)]="disputeReply" rows="3" maxlength="5000" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></textarea>
+            <button type="button" (click)="replyDispute(o)" [disabled]="isUpdating || disputeReply.trim().length < 10" class="bg-alibaba-orange hover:bg-alibaba-hover text-white text-sm font-bold px-5 py-2.5 rounded-lg disabled:opacity-50">Envoyer la réponse</button>
+          </ng-container>
+          <ng-template #closedDispute>
+            <p *ngIf="o.dispute.vendor_statement">Votre réponse : {{ o.dispute.vendor_statement }}</p>
+            <p class="font-bold">Ce litige est tranché.</p>
+          </ng-template>
+        </div>
+      </div>
+    </li>
+  </ul>
+  <app-pager [page]="page" [lastPage]="lastPage" (pageChange)="load($event)"></app-pager>
+</div>

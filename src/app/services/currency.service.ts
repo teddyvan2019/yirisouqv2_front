@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
 export type CurrencyCode = 'USD' | 'EUR' | 'XOF' | 'CNY';
+export type CurrencyRates = Partial<Record<CurrencyCode, { rate: number; decimals: number }>>;
 
 @Injectable({
   providedIn: 'root'
@@ -35,23 +36,40 @@ export class CurrencyService {
     }
   }
 
+  public readonly codes = Object.keys(this.rates) as CurrencyCode[];
+
+  public decimals(currency: CurrencyCode): number {
+    return this.rates[currency].decimals;
+  }
+
+  public setRates(rates: CurrencyRates): void {
+    (Object.keys(this.rates) as CurrencyCode[]).forEach(code => {
+      const rate = Number(rates?.[code]?.rate);
+      if (rate > 0) this.rates[code].rate = rate;
+    });
+  }
+
   public convert(usdAmount: number): number {
     const config = this.rates[this.currentCurrency];
     const converted = usdAmount * config.rate;
     return config.decimals === 0 ? Math.round(converted) : Math.round(converted * 100) / 100;
   }
 
+  /** Montant USD (catalogue, panier, statistiques) affiché dans la devise choisie. */
   public format(usdAmount: number): string {
-    const config = this.rates[this.currentCurrency];
-    const converted = this.convert(usdAmount);
+    return this.formatIn(this.convert(usdAmount), this.currentCurrency);
+  }
 
-    if (this.currentCurrency === 'XOF') {
-      return `${converted.toLocaleString('en-US')} ${config.symbol}`;
-    } else {
-      return `${config.symbol}${converted.toLocaleString('en-US', {
-        minimumFractionDigits: config.decimals,
-        maximumFractionDigits: config.decimals
-      })}`;
-    }
+  /** Montant déjà exprimé dans `currency` (commande passée) : aucune conversion. */
+  public formatIn(amount: number | string, currency: string): string {
+    const config = this.rates[currency as CurrencyCode];
+    const value = Number(amount);
+    if (!config) return `${currency} ${value.toLocaleString('en-US')}`;
+
+    const text = value.toLocaleString('en-US', {
+      minimumFractionDigits: config.decimals,
+      maximumFractionDigits: config.decimals
+    });
+    return currency === 'XOF' ? `${text} ${config.symbol}` : `${config.symbol}${text}`;
   }
 }

@@ -1,8 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
+import { NoticeService } from '../../services/notice.service';
+import { CategoryService } from '../../services/category.service';
 import { CurrencyService } from '../../services/currency.service';
-import { DashboardStats, Delivery, Dispute, Order, PaymentGateway, PlatformSettings, Product, Store, User } from '../../models/ecommerce.models';
+import { DashboardStats, Delivery, Dispute, Order, Paginated, PaymentGateway, PlatformSettings, Product, Store, User } from '../../models/ecommerce.models';
 
 @Component({
   selector: 'app-admin',
@@ -10,8 +12,13 @@ import { DashboardStats, Delivery, Dispute, Order, PaymentGateway, PlatformSetti
   styleUrls: ['./admin.component.css']
 })
 export class AdminComponent implements OnInit {
-  activeTab: 'overview' | 'gateways' | 'stores' | 'escrow' | 'logistics' | 'catalog' | 'disputes' | 'settings' = 'overview';
+  activeTab: 'overview' | 'gateways' | 'stores' | 'escrow' | 'logistics' | 'catalog' | 'categories' | 'content' | 'disputes' | 'settings' = 'overview';
   isLoading = true;
+  pages = {
+    orders: { page: 1, last: 1 },
+    deliveries: { page: 1, last: 1 },
+    products: { page: 1, last: 1 },
+  };
 
   // 1. Overview & Financial KPIs
   stats?: DashboardStats;
@@ -34,13 +41,14 @@ export class AdminComponent implements OnInit {
   simulateAmount = 250.00;
   simulateCurrency = 'USD';
   simulatePhone = '+225 0707070707';
+  simulateOutcome = 'success';
   simulateResult?: any;
   isSimulating = false;
 
   // 3. Multi-Vendor Governance
   stores: Store[] = [];
   storeSearch = '';
-  selectedStore?: Store;
+  editingStore?: Store;
 
   // 4. Financial Escrow & Orders
   orders: Order[] = [];
@@ -51,6 +59,8 @@ export class AdminComponent implements OnInit {
   // 5. Logistics Fleet Oversight
   deliveries: Delivery[] = [];
   availableCouriers: User[] = [];
+  couriers: User[] = [];
+  courierMessage = '';
   selectedDelivery?: Delivery;
   showReassignModal = false;
   reassignCourierId?: number;
@@ -62,6 +72,7 @@ export class AdminComponent implements OnInit {
   products: Product[] = [];
   productFilter = '';
   productSearch = '';
+  editingProduct?: Product;
 
   // 7. Disputes & B2B Arbitration
   disputes: Dispute[] = [];
@@ -76,21 +87,22 @@ export class AdminComponent implements OnInit {
   settings?: PlatformSettings;
   isSavingSettings = false;
   settingsMessage = '';
+  settingsFailed = false;
 
   constructor(
     public api: ApiService,
+    private notice: NoticeService,
     public auth: AuthService,
-    public currencyService: CurrencyService
+    public currencyService: CurrencyService,
+    private categoryService: CategoryService
   ) {}
 
   ngOnInit(): void {
-    if (!this.auth.isAdmin()) {
-      this.auth.quickLoginAs('ADMIN').subscribe({
-        next: () => this.loadAllAdminData()
-      });
-    } else {
-      this.loadAllAdminData();
-    }
+    this.loadAllAdminData();
+  }
+
+  private setPage(key: 'orders' | 'deliveries' | 'products', res: Paginated<unknown>): void {
+    this.pages[key] = { page: res.current_page, last: res.last_page };
   }
 
   loadAllAdminData(): void {
@@ -100,6 +112,7 @@ export class AdminComponent implements OnInit {
     this.loadStores();
     this.loadOrders();
     this.loadDeliveries();
+    this.loadCouriers();
     this.loadProducts();
     this.loadDisputes();
     this.loadSettings();
@@ -112,7 +125,8 @@ export class AdminComponent implements OnInit {
         this.stats = res;
         this.isLoading = false;
       },
-      error: () => {
+      error: err => {
+        this.notice.showHttpError(err);
         this.isLoading = false;
       }
     });
@@ -130,11 +144,22 @@ export class AdminComponent implements OnInit {
     });
   }
 
+  /** Un secret enregistré arrive masqué : on laisse le champ vide, et vide veut dire « ne pas changer ». */
+  private editableCredentials(gw: PaymentGateway): Record<string, any> {
+    return Object.fromEntries(
+      Object.entries(gw.credentials || {}).map(([key, value]) => [key, String(value ?? '').includes('•') ? '' : value])
+    );
+  }
+
+  secretPlaceholder(key: string): string {
+    return this.selectedGateway?.credentials?.[key] ? 'Déjà configurée, laisser vide pour conserver' : 'Non configurée';
+  }
+
   selectGateway(gw: PaymentGateway): void {
     this.selectedGateway = gw;
     this.editIsActive = gw.is_active;
     this.editIsSandbox = gw.is_sandbox;
-    this.editCredentials = { ...(gw.credentials || {}) };
+    this.editCredentials = this.editableCredentials(gw);
     this.testResult = undefined;
     this.saveMessage = '';
     this.saveErrorMessage = '';
@@ -155,6 +180,7 @@ export class AdminComponent implements OnInit {
     this.api.put<{ message: string; gateway: PaymentGateway }>(`admin/payment-gateways/${this.selectedGateway.code}`, payload).subscribe({
       next: res => {
         this.selectedGateway = res.gateway;
+        this.editCredentials = this.editableCredentials(res.gateway);
         const idx = this.gateways.findIndex(g => g.code === res.gateway.code);
         if (idx > -1) this.gateways[idx] = res.gateway;
         this.saveMessage = 'Clés API enregistrées dans le coffre-fort sécurisé.';
@@ -210,7 +236,8 @@ export class AdminComponent implements OnInit {
       {
         amount: this.simulateAmount,
         currency: this.simulateCurrency,
-        phone: this.simulatePhone
+        phone: this.simulatePhone,
+        simulate_outcome: this.simulateOutcome
       }
     ).subscribe({
       next: res => {
@@ -242,6 +269,12 @@ export class AdminComponent implements OnInit {
     });
   }
 
+  onStoreSaved(saved: Store): void {
+    const store = this.stores.find(s => s.id === saved.id);
+    if (store) Object.assign(store, saved);
+    this.editingStore = undefined;
+  }
+
   toggleStoreActive(store: Store): void {
     this.api.patch<{ message: string; store: Store }>(`admin/stores/${store.id}/status`, {}).subscribe({
       next: res => {
@@ -252,19 +285,20 @@ export class AdminComponent implements OnInit {
   }
 
   // 4. Financial Escrow & Orders
-  loadOrders(): void {
-    const params: any = {};
+  loadOrders(page = 1): void {
+    const params: any = { page };
     if (this.escrowFilter) params.escrow_status = this.escrowFilter;
 
-    this.api.get<{ data: Order[] }>('admin/orders', params).subscribe({
+    this.api.get<Paginated<Order>>('admin/orders', params).subscribe({
       next: res => {
         this.orders = res.data || [];
+        this.setPage('orders', res);
       }
     });
   }
 
   releaseEscrowPayout(order: Order): void {
-    if (!confirm(`Confirmer le déblocage des fonds séquestrés (${order.currency} ${order.total_amount}) pour le vendeur ${order.store?.name} ?`)) {
+    if (!confirm(`Confirmer le déblocage des fonds séquestrés (${this.currencyService.formatIn(order.total_amount, order.currency)}) pour le vendeur ${order.store?.name} ?`)) {
       return;
     }
 
@@ -286,12 +320,31 @@ export class AdminComponent implements OnInit {
   }
 
   // 5. Logistics Fleet Oversight
-  loadDeliveries(): void {
-    this.api.get<{ deliveries: { data: Delivery[] }; available_couriers: User[] }>('admin/deliveries').subscribe({
+  loadDeliveries(page = this.pages.deliveries.page): void {
+    this.api.get<{ deliveries: Paginated<Delivery>; available_couriers: User[] }>('admin/deliveries', { page }).subscribe({
       next: res => {
         this.deliveries = res.deliveries?.data || [];
+        this.setPage('deliveries', res.deliveries);
         this.availableCouriers = res.available_couriers || [];
       }
+    });
+  }
+
+  loadCouriers(): void {
+    this.api.get<{ couriers: User[] }>('admin/couriers').subscribe({
+      next: res => this.couriers = res.couriers || []
+    });
+  }
+
+  setCourierActive(courier: User, isActive: boolean): void {
+    this.courierMessage = '';
+    this.api.patch<{ message: string; user: User }>(`admin/users/${courier.id}/status`, { is_active: isActive }).subscribe({
+      next: res => {
+        courier.is_active = res.user.is_active;
+        this.courierMessage = `${courier.name} : ${res.message}`;
+        this.loadDeliveries();
+      },
+      error: err => this.courierMessage = err.error?.message || 'Le compte n\'a pas pu être modifié.'
     });
   }
 
@@ -331,16 +384,23 @@ export class AdminComponent implements OnInit {
   }
 
   // 6. Catalog Moderation
-  loadProducts(): void {
-    const params: any = {};
+  loadProducts(page = 1): void {
+    const params: any = { page };
     if (this.productFilter) params.moderation_status = this.productFilter;
     if (this.productSearch) params.q = this.productSearch;
 
-    this.api.get<{ data: Product[] }>('admin/products', params).subscribe({
+    this.api.get<Paginated<Product>>('admin/products', params).subscribe({
       next: res => {
         this.products = res.data || [];
+        this.setPage('products', res);
       }
     });
+  }
+
+  onProductSaved(saved: Product): void {
+    this.products = this.products.map(p => p.id === saved.id ? saved : p);
+    this.editingProduct = undefined;
+    this.categoryService.load(); // les compteurs du menu ont pu changer
   }
 
   setProductModeration(product: Product, status: 'APPROVED' | 'FLAGGED'): void {
@@ -426,11 +486,13 @@ export class AdminComponent implements OnInit {
     this.api.put<{ settings: PlatformSettings }>('admin/settings', this.settings).subscribe({
       next: res => {
         this.settings = res.settings;
+        this.settingsFailed = false;
         this.settingsMessage = 'Paramètres globaux de la plateforme mis à jour avec succès.';
         this.isSavingSettings = false;
         this.loadOverview();
       },
       error: err => {
+        this.settingsFailed = true;
         this.settingsMessage = err.error?.message || 'Erreur lors de la mise à jour des paramètres.';
         this.isSavingSettings = false;
       }

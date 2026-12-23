@@ -111,6 +111,14 @@ export class CartService {
     }
   }
 
+  /** Remplace la copie enregistrée d'un produit (prix, paliers, MOQ) par la version du serveur. */
+  public refreshProduct(product: Product): void {
+    const item = this.items.find(i => i.product.id === product.id);
+    if (!item) return;
+    this.saveCart(this.items.map(i => i === item ? { ...i, product } : i));
+    this.updateQuantity(product.id, item.quantity);
+  }
+
   public removeItem(productId: number): void {
     const filtered = this.items.filter(i => i.product.id !== productId);
     this.saveCart(filtered);

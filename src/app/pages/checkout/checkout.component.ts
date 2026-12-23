@@ -1,10 +1,14 @@
-import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { catchError, forkJoin, of, tap } from 'rxjs';
 import { ApiService } from '../../services/api.service';
 import { CartService } from '../../services/cart.service';
 import { CurrencyService } from '../../services/currency.service';
 import { AuthService } from '../../services/auth.service';
-import { PaymentGateway } from '../../models/ecommerce.models';
+import { isValidPhone } from '../../components/phone-input/phone';
+import { GeoPoint } from '../../components/location-picker/location';
+import { CartItem, PaymentGateway, Product, Rfq } from '../../models/ecommerce.models';
 
 @Component({
   selector: 'app-checkout',
@@ -12,79 +16,154 @@ import { PaymentGateway } from '../../models/ecommerce.models';
   styleUrls: ['./checkout.component.css']
 })
 export class CheckoutComponent implements OnInit {
+  private destroyRef = inject(DestroyRef);
+
+  /** Commande au prix d'un devis : remplace le panier, montants dans la devise du devis. */
+  quote?: Rfq;
+  private quoteItems: CartItem[] = [];
+  isQuote = false;
+
   gateways: PaymentGateway[] = [];
-  selectedGatewayCode = 'orange_money';
+  selectedGatewayCode = '';
+  gatewaysLoaded = false;
 
   // Shipping Form
-  shippingName = '';
+  lastName = '';
+  firstName = '';
+  company = '';
   shippingPhone = '';
   shippingAddress = '';
-  shippingCity = 'Abidjan';
-  shippingCountry = 'Ivory Coast';
+  location: GeoPoint | null = null;
+  shippingCity = '';
+  shippingCountry = "Côte d'Ivoire";
   notes = '';
 
   // Payment inputs
   customerPhone = '';
-  otpCode = '1234';
-  cardNumber = '4242 4242 4242 4242';
-  cardExpiry = '12/28';
-  cardCvc = '123';
-  cardBrand = 'Visa';
+  simulatedOutcome = 'success'; // mode test uniquement
 
   isSubmitting = false;
   errorMessage = '';
+  priceMessage = '';
   confirmedOrders: any[] = [];
   isSuccess = false;
+  isTestPayment = false;
 
   constructor(
     public cart: CartService,
     public currencyService: CurrencyService,
     public auth: AuthService,
     private api: ApiService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
-    if (this.cart.items.length === 0) {
+    const rfqId = Number(this.route.snapshot.queryParamMap.get('devis'));
+    this.isQuote = rfqId > 0;
+    if (!this.isQuote && this.cart.items.length === 0) {
       this.router.navigate(['/']);
       return;
     }
 
-    // Prepopulate user shipping info
-    const user = this.auth.currentUser;
-    if (user) {
-      this.shippingName = user.name;
-      this.shippingPhone = user.phone || '+225 0744556677';
-      this.customerPhone = user.phone || '+225 0744556677';
-      this.shippingAddress = 'Rue du Commerce, Immeuble Horizon';
-    }
+    // Prepopulate user shipping info reactively
+    this.auth.currentUser$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(user => {
+      if (user) {
+        if (!this.shippingPhone) this.shippingPhone = user.phone || '';
+        if (!this.customerPhone) this.customerPhone = user.phone || '';
+      }
+    });
 
+    this.isQuote ? this.loadQuote(rfqId) : this.refreshPrices();
     this.loadPaymentGateways();
+  }
+
+  get items(): CartItem[] {
+    return this.isQuote ? this.quoteItems : this.cart.items;
+  }
+
+  get total(): number {
+    return this.isQuote ? Number(this.quote?.quoted_total || 0) : this.cart.totalAmount;
+  }
+
+  money(amount: number): string {
+    return this.isQuote ? this.currencyService.formatIn(amount, this.quote?.quoted_currency || '') : this.currencyService.format(amount);
+  }
+
+  private loadQuote(id: number): void {
+    this.api.get<{ rfq: Rfq }>(`rfqs/${id}`).subscribe({
+      next: ({ rfq }) => {
+        this.quote = rfq;
+        this.quoteItems = rfq.product ? [{
+          product: rfq.product, quantity: rfq.quantity, unit_price: Number(rfq.quoted_price), subtotal: Number(rfq.quoted_total)
+        }] : [];
+        if (!rfq.can_order) this.errorMessage = 'Ce devis ne peut pas être commandé : il est déjà commandé, expiré ou sans prix proposé.';
+      },
+      error: () => this.errorMessage = 'Ce devis est introuvable.'
+    });
+  }
+
+  /** Le panier vient du navigateur : les prix ont pu changer depuis l'ajout. */
+  private refreshPrices(): void {
+    const before = this.cart.totalAmount;
+    const requests = this.cart.items.map(item =>
+      this.api.get<{ product: Product }>(`products/${item.product.id}`).pipe(
+        tap(res => this.cart.refreshProduct(res.product)),
+        catchError(() => {
+          this.errorMessage = `« ${item.product.name} » n'est plus disponible ou n'a pas pu être vérifié.`;
+          return of(null);
+        })
+      )
+    );
+    forkJoin(requests).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (Math.abs(this.cart.totalAmount - before) >= 0.01) {
+        this.priceMessage = 'Des prix ont changé depuis l\'ajout au panier. Le total a été mis à jour.';
+      }
+    });
+  }
+
+  get isTestGateway(): boolean {
+    return !!this.gateways.find(g => g.code === this.selectedGatewayCode)?.is_sandbox;
   }
 
   loadPaymentGateways(): void {
     this.api.get<{ gateways: PaymentGateway[] }>('payment-gateways').subscribe({
       next: res => {
         this.gateways = res.gateways || [];
-        if (this.gateways.length > 0 && !this.selectedGatewayCode) {
-          this.selectedGatewayCode = this.gateways[0].code;
-        }
+        this.gatewaysLoaded = true;
+        this.selectedGatewayCode = this.gateways[0]?.code || '';
       },
       error: () => {
-        // Fallback default gateways if offline
-        this.gateways = [
-          { id: 1, code: 'orange_money', name: 'Orange Money', is_active: true, is_sandbox: true, test_status: 'SUCCESS' },
-          { id: 2, code: 'moov_money', name: 'Moov Money / Flooz', is_active: true, is_sandbox: true, test_status: 'SUCCESS' },
-          { id: 3, code: 'paypal', name: 'PayPal', is_active: true, is_sandbox: true, test_status: 'SUCCESS' },
-          { id: 4, code: 'credit_card', name: 'Carte Bancaire / Stripe', is_active: true, is_sandbox: true, test_status: 'SUCCESS' },
-        ];
+        this.gatewaysLoaded = true;
+        this.errorMessage = 'Impossible de charger les moyens de paiement. Rechargez la page.';
       }
     });
   }
 
   submitOrder(): void {
-    if (!this.shippingName || !this.shippingPhone || !this.shippingAddress) {
-      this.errorMessage = 'Veuillez renseigner le nom, téléphone et adresse de livraison.';
+    const [firstName, lastName, company] = [this.firstName, this.lastName, this.company].map(v => v.trim());
+    if (!lastName || !firstName || (!this.shippingAddress.trim() && !this.location)) {
+      this.errorMessage = 'Veuillez renseigner votre nom, votre prénom et l\'adresse de livraison (ou un point sur la carte).';
+      return;
+    }
+    if (!this.shippingCity.trim()) {
+      this.errorMessage = 'Veuillez renseigner la ville de livraison.';
+      return;
+    }
+    if (!isValidPhone(this.shippingPhone)) {
+      this.errorMessage = 'Vérifiez le téléphone de livraison : choisissez l\'indicatif puis saisissez le numéro.';
+      return;
+    }
+
+    const gateway = this.gateways.find(g => g.code === this.selectedGatewayCode);
+    if (!gateway) {
+      this.errorMessage = 'Aucun moyen de paiement disponible pour le moment.';
+      return;
+    }
+
+    const isMobileMoney = ['orange_money', 'moov_money'].includes(gateway.code);
+    if (isMobileMoney && this.customerPhone && !isValidPhone(this.customerPhone)) {
+      this.errorMessage = 'Vérifiez le numéro de téléphone utilisé pour le paiement.';
       return;
     }
 
@@ -92,22 +171,24 @@ export class CheckoutComponent implements OnInit {
     this.errorMessage = '';
 
     const payload: any = {
-      items: this.cart.items.map(i => ({
-        product_id: i.product.id,
-        quantity: i.quantity,
-      })),
-      shipping_name: this.shippingName,
+      ...(this.quote
+        ? { rfq_id: this.quote.id, currency: this.quote.quoted_currency, expected_total: this.quote.quoted_total }
+        : {
+          items: this.cart.items.map(i => ({ product_id: i.product.id, quantity: i.quantity })),
+          currency: this.currencyService.currentCurrency,
+          expected_total_usd: Math.round(this.cart.totalAmount * 100) / 100
+        }),
+      shipping_name: `${firstName} ${lastName}${company ? ` (${company})` : ''}`,
       shipping_phone: this.shippingPhone,
-      shipping_address: this.shippingAddress,
-      shipping_city: this.shippingCity,
+      shipping_address: this.shippingAddress.trim() || 'Point indiqué sur la carte',
+      shipping_city: this.shippingCity.trim(),
       shipping_country: this.shippingCountry,
-      currency: this.currencyService.currentCurrency,
+      shipping_latitude: this.location?.lat,
+      shipping_longitude: this.location?.lng,
       payment_gateway: this.selectedGatewayCode,
       payment_payload: {
         customer_phone: this.customerPhone || this.shippingPhone,
-        otp: this.otpCode,
-        card_last4: this.cardNumber.slice(-4),
-        brand: this.cardBrand,
+        ...(gateway.is_sandbox ? { simulate_outcome: this.simulatedOutcome } : {}),
       },
       notes: this.notes
     };
@@ -115,13 +196,15 @@ export class CheckoutComponent implements OnInit {
     this.api.post<{ message: string; orders: any[] }>('orders', payload).subscribe({
       next: res => {
         this.confirmedOrders = res.orders;
-        this.cart.clearCart();
+        if (!this.isQuote) this.cart.clearCart();
+        this.isTestPayment = gateway.is_sandbox;
         this.isSuccess = true;
         this.isSubmitting = false;
       },
       error: err => {
         this.errorMessage = err.error?.message || 'Erreur lors du traitement de la commande.';
         this.isSubmitting = false;
+        if (err.status === 422) this.quote ? this.loadQuote(this.quote.id) : this.refreshPrices();
       }
     });
   }

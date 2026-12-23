@@ -1,12 +1,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ApiService {
-  private baseUrl = 'http://localhost:8000/api/v1';
+  private baseUrl = environment.apiUrl;
 
   constructor(private http: HttpClient) {}
 
@@ -42,6 +43,13 @@ export class ApiService {
   post<T>(endpoint: string, body: any): Observable<T> {
     return this.http.post<T>(`${this.baseUrl}/${endpoint}`, body, {
       headers: this.getHeaders()
+    });
+  }
+
+  /** Envoi de fichier : le navigateur fixe lui-même le Content-Type et sa frontière. */
+  upload<T>(endpoint: string, body: FormData): Observable<T> {
+    return this.http.post<T>(`${this.baseUrl}/${endpoint}`, body, {
+      headers: this.getHeaders().delete('Content-Type')
     });
   }
 

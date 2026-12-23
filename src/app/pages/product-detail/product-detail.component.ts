@@ -49,15 +49,17 @@ export class ProductDetailComponent implements OnInit {
 
   loadProduct(slug: string): void {
     this.isLoading = true;
-    this.api.get<{ product: Product }>(`products/${slug}`).subscribe({
+    this.api.get<{ product: Product }>(`products/${encodeURIComponent(slug)}`).subscribe({
       next: res => {
         this.product = res.product;
         this.quantity = Math.max(1, this.product.moq || 1);
         this.calculatePrice();
         this.isLoading = false;
+        // Arrivée par un lien « demande de devis »
+        if (this.route.snapshot.queryParamMap.has('devis') && this.auth.isAuthenticated()) this.openRfqModal();
       },
-      error: () => {
-        this.errorMessage = 'Produit introuvable ou indisponible.';
+      error: err => {
+        this.errorMessage = err.status === 404 ? 'Produit introuvable ou indisponible.' : 'Le produit n\'a pas pu être chargé. Réessayez.';
         this.isLoading = false;
       }
     });
@@ -107,12 +109,14 @@ export class ProductDetailComponent implements OnInit {
 
   openRfqModal(): void {
     if (!this.auth.isAuthenticated()) {
-      this.router.navigate(['/auth']);
+      this.router.navigate(['/auth'], { queryParams: { returnUrl: `/product/${this.product?.slug}?devis=1` } });
       return;
     }
     this.rfqQuantity = Math.max(this.quantity, (this.product?.moq || 1) * 2);
     this.rfqTargetPrice = this.calculatedUnitPrice * 0.9;
     this.rfqMessage = `Bonjour ${this.product?.store?.name}, nous souhaitons obtenir un devis proforma pour ${this.rfqQuantity} unités de ${this.product?.name}. Quel est votre meilleur délai d'expédition ?`;
+    this.rfqSuccessMessage = '';
+    this.rfqErrorMessage = '';
     this.showRfqModal = true;
   }
 
@@ -128,7 +132,7 @@ export class ProductDetailComponent implements OnInit {
       message: this.rfqMessage
     }).subscribe({
       next: () => {
-        this.rfqSuccessMessage = 'Votre demande de cotation (RFQ) a été envoyée directement au fabricant.';
+        this.rfqSuccessMessage = 'Votre demande de cotation (RFQ) a été envoyée au fabricant. Sa réponse apparaîtra dans « Mes Commandes ».';
         setTimeout(() => {
           this.showRfqModal = false;
         }, 2000);

@@ -1,0 +1,121 @@
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-4">
+    <div>
+      <h2 class="text-lg font-black text-slate-900">Catégories du site</h2>
+      <p class="text-xs text-slate-500">Elles s'affichent dans le menu, la recherche et l'accueil, dans l'ordre ci-dessous. Les quatre premières ont un lien direct dans le menu.</p>
+    </div>
+    <button (click)="openForm()" class="bg-alibaba-orange hover:bg-alibaba-hover text-white font-bold text-xs px-4 py-2 rounded-lg whitespace-nowrap">+ Nouvelle catégorie</button>
+  </div>
+
+  <div *ngIf="message" role="status" class="text-xs font-bold p-3 rounded-lg border" [ngClass]="failed ? 'bg-red-50 text-red-800 border-red-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'">
+    {{ message }}
+  </div>
+
+  <p *ngIf="isLoading" class="text-xs text-slate-500 py-6 text-center">Chargement des catégories...</p>
+  <p *ngIf="!isLoading && !failed && rows.length === 0" class="text-xs text-slate-500 py-6 text-center">Aucune catégorie. Créez la première pour organiser le catalogue.</p>
+
+  <div *ngIf="rows.length" class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead>
+        <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+          <th class="p-3 font-bold">Ordre</th>
+          <th class="p-3 font-bold">Catégorie</th>
+          <th class="p-3 font-bold">Produits</th>
+          <th class="p-3 font-bold">Affichage</th>
+          <th class="p-3 font-bold text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        <tr *ngFor="let c of rows" class="hover:bg-slate-50">
+          <td class="p-3 whitespace-nowrap">
+            <button (click)="move(c, -1)" [disabled]="isBusy || !canMove(c, -1)" [attr.aria-label]="'Monter ' + c.name" class="w-7 h-7 rounded border border-slate-200 font-bold disabled:opacity-30">↑</button>
+            <button (click)="move(c, 1)" [disabled]="isBusy || !canMove(c, 1)" [attr.aria-label]="'Descendre ' + c.name" class="w-7 h-7 rounded border border-slate-200 font-bold disabled:opacity-30 ml-1">↓</button>
+          </td>
+          <td class="p-3">
+            <div class="flex items-center gap-3" [class.pl-8]="c.parent_id">
+              <img *ngIf="c.image" [src]="c.image" alt="" class="w-10 h-10 rounded-lg object-cover border border-slate-200 flex-shrink-0" />
+              <div class="min-w-0">
+                <div class="font-bold text-slate-900">{{ c.name }}</div>
+                <div class="text-[11px] text-slate-500 max-w-md">{{ c.description }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="p-3 font-bold text-slate-800">{{ c.products_count }}</td>
+          <td class="p-3">
+            <button (click)="toggleActive(c)" [disabled]="isBusy" [title]="c.is_active ? 'Cliquer pour masquer' : 'Cliquer pour afficher'"
+              [ngClass]="c.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'" class="font-bold px-2.5 py-1 rounded-full">
+              {{ c.is_active ? 'Visible' : 'Masquée' }}
+            </button>
+          </td>
+          <td class="p-3 text-right whitespace-nowrap space-x-2">
+            <button (click)="openForm(c)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold px-2.5 py-1.5 rounded-lg">Modifier</button>
+            <button (click)="openDelete(c)" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold px-2.5 py-1.5 rounded-lg">Supprimer</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div *ngIf="editing" class="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
+  <form (ngSubmit)="save()" role="dialog" aria-modal="true" aria-labelledby="category-form-title" class="bg-white rounded-2xl shadow-elevated max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto text-xs">
+    <h3 id="category-form-title" class="font-black text-base text-slate-900 border-b border-slate-100 pb-3">{{ editing.id ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}</h3>
+    <div *ngIf="formError" role="alert" class="bg-red-50 text-red-800 font-bold p-3 rounded-lg border border-red-200">{{ formError }}</div>
+
+    <div>
+      <label for="category-name" class="font-bold text-slate-700 block mb-1">Nom *</label>
+      <input id="category-name" name="name" [(ngModel)]="editing.name" maxlength="100" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+    </div>
+    <div>
+      <label for="category-description" class="font-bold text-slate-700 block mb-1">Description</label>
+      <textarea id="category-description" name="description" [(ngModel)]="editing.description" maxlength="1000" rows="3" class="w-full border border-slate-300 rounded-lg p-2.5"></textarea>
+    </div>
+    <div>
+      <span class="font-bold text-slate-700 block mb-1">Image</span>
+      <app-admin-image-field [value]="editing.image" (valueChange)="editing.image = $event" label="Image de la catégorie"></app-admin-image-field>
+    </div>
+    <div *ngIf="!editing.children_count">
+      <label for="category-parent" class="font-bold text-slate-700 block mb-1">Emplacement</label>
+      <select id="category-parent" name="parent" [(ngModel)]="editing.parent_id" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+        <option [ngValue]="null">Catégorie principale</option>
+        <ng-container *ngFor="let c of roots">
+          <option *ngIf="c.id !== editing.id" [ngValue]="c.id">Sous-catégorie de {{ c.name }}</option>
+        </ng-container>
+      </select>
+    </div>
+    <label class="flex items-center gap-2 font-bold text-slate-700">
+      <input type="checkbox" name="active" [(ngModel)]="editing.is_active" /> Visible sur le site
+    </label>
+
+    <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+      <button type="button" (click)="editing = undefined" class="px-4 py-2 font-semibold text-slate-600">Annuler</button>
+      <button type="submit" [disabled]="isBusy" class="bg-alibaba-orange hover:bg-alibaba-hover text-white font-bold px-6 py-2.5 rounded-lg disabled:opacity-50">Enregistrer</button>
+    </div>
+  </form>
+</div>
+
+<div *ngIf="deleting" class="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" aria-labelledby="category-delete-title" class="bg-white rounded-2xl shadow-elevated max-w-md w-full p-6 space-y-4 text-xs">
+    <h3 id="category-delete-title" class="font-black text-base text-slate-900">Supprimer « {{ deleting.name }} » ?</h3>
+    <div *ngIf="deleteError" role="alert" class="bg-red-50 text-red-800 font-bold p-3 rounded-lg border border-red-200">{{ deleteError }}</div>
+
+    <p *ngIf="deleting.children_count" class="text-slate-600">Cette catégorie contient {{ deleting.children_count }} sous-catégorie(s). Supprimez-les ou déplacez-les d'abord.</p>
+    <ng-container *ngIf="!deleting.children_count">
+      <p class="text-slate-600">La suppression est définitive. Pour la retirer du site sans la perdre, masquez-la.</p>
+      <div *ngIf="deleting.products_count">
+        <label for="category-target" class="font-bold text-slate-700 block mb-1">Déplacer ses {{ deleting.products_count }} produit(s) vers *</label>
+        <select id="category-target" [(ngModel)]="moveTo" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+          <option [ngValue]="null">Choisir une catégorie</option>
+          <ng-container *ngFor="let c of rows">
+            <option *ngIf="c.id !== deleting.id" [ngValue]="c.id">{{ c.parent_id ? '— ' : '' }}{{ c.name }}</option>
+          </ng-container>
+        </select>
+      </div>
+    </ng-container>
+
+    <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+      <button (click)="deleting = undefined" class="px-4 py-2 font-semibold text-slate-600">Annuler</button>
+      <button *ngIf="!deleting.children_count" (click)="confirmDelete()" [disabled]="isBusy || (!!deleting.products_count && !moveTo)" class="bg-red-600 hover:bg-red-700 text-white font-bold px-5 py-2.5 rounded-lg disabled:opacity-50">Supprimer</button>
+    </div>
+  </div>
+</div>

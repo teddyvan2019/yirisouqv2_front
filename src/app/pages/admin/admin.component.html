@@ -11,7 +11,7 @@
           Centre de Commandement International YiriSouq
         </h1>
         <p class="text-xs text-slate-400 mt-1">
-          Gouvernance multi-boutique, séquestre financier Trade Assurance, flotte logistique, arbitrage des litiges et coffre-fort des API de paiement.
+          Gouvernance multi-boutique, séquestre financier, flotte logistique, arbitrage des litiges et coffre-fort des API de paiement.
         </p>
       </div>
 
@@ -30,7 +30,7 @@
     </div>
 
     <!-- 8 Pillars International Navigation Tabs -->
-    <div class="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-slate-800 text-xs font-bold">
+    <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-800 text-xs font-bold">
       <button 
         (click)="activeTab = 'overview'"
         [class.bg-alibaba-orange]="activeTab === 'overview'"
@@ -64,7 +64,7 @@
         [class.text-white]="activeTab === 'escrow'"
         [class.text-slate-400]="activeTab !== 'escrow'"
         class="px-3.5 py-2 rounded-lg transition whitespace-nowrap flex items-center gap-1.5">
-        <span>🔒 Séquestre Trade Assurance</span>
+        <span>🔒 Séquestre</span>
       </button>
 
       <button 
@@ -83,6 +83,24 @@
         [class.text-slate-400]="activeTab !== 'catalog'"
         class="px-3.5 py-2 rounded-lg transition whitespace-nowrap flex items-center gap-1.5">
         <span>📦 Modération Catalogue</span>
+      </button>
+
+      <button 
+        (click)="activeTab = 'categories'"
+        [class.bg-alibaba-orange]="activeTab === 'categories'"
+        [class.text-white]="activeTab === 'categories'"
+        [class.text-slate-400]="activeTab !== 'categories'"
+        class="px-3.5 py-2 rounded-lg transition whitespace-nowrap flex items-center gap-1.5">
+        <span>🗂️ Catégories</span>
+      </button>
+
+      <button 
+        (click)="activeTab = 'content'"
+        [class.bg-alibaba-orange]="activeTab === 'content'"
+        [class.text-white]="activeTab === 'content'"
+        [class.text-slate-400]="activeTab !== 'content'"
+        class="px-3.5 py-2 rounded-lg transition whitespace-nowrap flex items-center gap-1.5">
+        <span>✏️ Contenus du site</span>
       </button>
 
       <button 
@@ -141,7 +159,6 @@
       <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-2">
         <div class="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
           <span>Fonds sous Séquestre (Escrow)</span>
-          <span class="text-blue-600 bg-blue-50 px-2 py-0.5 rounded text-[11px]">Trade Assurance</span>
         </div>
         <div class="text-2xl font-black text-blue-600">
           {{ currencyService.format(stats?.financials?.escrow_held || 0) }}
@@ -338,7 +355,7 @@
         <!-- Diagnostic Result Alert -->
         <div *ngIf="testResult" class="p-4 rounded-xl border text-xs" [ngClass]="testResult.success ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-red-50 border-red-200 text-red-900'">
           <div class="flex items-center gap-2 font-bold mb-1">
-            <span>{{ testResult.success ? '✓ Connexion Vérifiée avec Succès' : '✕ Échec de la Vérification API' }}</span>
+            <span>{{ testResult.success ? (selectedGateway.is_sandbox ? '✓ Format des clés valide (test simulé)' : '✓ Connexion vérifiée') : '✕ Échec de la Vérification API' }}</span>
           </div>
           <p>{{ testResult.message }}</p>
         </div>
@@ -357,7 +374,7 @@
             <input type="checkbox" [(ngModel)]="editIsSandbox" class="w-4 h-4 text-amber-500 rounded" />
             <div>
               <div class="font-bold text-xs text-slate-800">Mode Sandbox (Test)</div>
-              <div class="text-[11px] text-slate-500">Simuler sans débit bancaire réel</div>
+              <div class="text-[11px] text-slate-500">Sans débit réel. Le mode réel n'est pas encore intégré : décocher cette case masque la passerelle au paiement.</div>
             </div>
           </label>
         </div>
@@ -367,6 +384,12 @@
           <div class="text-xs font-bold text-slate-700 uppercase tracking-wider">
             Paramètres Secrets & Identifiants API
           </div>
+          <p *ngIf="selectedGateway.credentials_unreadable" class="bg-red-50 text-red-800 text-xs font-bold p-3 rounded-lg border border-red-200">
+            Clés illisibles : la clé de chiffrement du serveur a changé. Saisissez-les à nouveau.
+          </p>
+          <p class="text-[11px] text-slate-500">
+            Les clés secrètes enregistrées sont masquées et ne peuvent pas être relues. Saisissez une nouvelle valeur pour remplacer une clé.
+          </p>
 
           <!-- Orange Money Fields -->
           <div *ngIf="selectedGateway.code === 'orange_money'" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -376,7 +399,7 @@
             </div>
             <div>
               <label class="font-bold text-slate-700 block mb-1">Client Secret</label>
-              <input type="password" [(ngModel)]="editCredentials['client_secret']" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono text-xs" />
+              <input type="password" autocomplete="off" [placeholder]="secretPlaceholder('client_secret')" [(ngModel)]="editCredentials['client_secret']" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono text-xs" />
             </div>
             <div>
               <label class="font-bold text-slate-700 block mb-1">Code Marchand (Merchant Code)</label>
@@ -395,8 +418,12 @@
               <input type="text" [(ngModel)]="editCredentials['partner_id']" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono text-xs" />
             </div>
             <div>
+              <label class="font-bold text-slate-700 block mb-1">API Key</label>
+              <input type="password" autocomplete="off" [placeholder]="secretPlaceholder('api_key')" [(ngModel)]="editCredentials['api_key']" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono text-xs" />
+            </div>
+            <div>
               <label class="font-bold text-slate-700 block mb-1">Partner Secret Key</label>
-              <input type="password" [(ngModel)]="editCredentials['partner_secret']" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono text-xs" />
+              <input type="password" autocomplete="off" [placeholder]="secretPlaceholder('secret_key')" [(ngModel)]="editCredentials['secret_key']" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono text-xs" />
             </div>
             <div>
               <label class="font-bold text-slate-700 block mb-1">Numéro Marchand Moov</label>
@@ -412,7 +439,7 @@
             </div>
             <div>
               <label class="font-bold text-slate-700 block mb-1">PayPal Secret</label>
-              <input type="password" [(ngModel)]="editCredentials['secret']" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono text-xs" />
+              <input type="password" autocomplete="off" [placeholder]="secretPlaceholder('client_secret')" [(ngModel)]="editCredentials['client_secret']" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono text-xs" />
             </div>
           </div>
 
@@ -424,7 +451,7 @@
             </div>
             <div>
               <label class="font-bold text-slate-700 block mb-1">Stripe Clé Secrète (Secret Key)</label>
-              <input type="password" [(ngModel)]="editCredentials['secret_key']" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono text-xs" />
+              <input type="password" autocomplete="off" [placeholder]="secretPlaceholder('secret_key')" [(ngModel)]="editCredentials['secret_key']" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono text-xs" />
             </div>
           </div>
         </div>
@@ -499,6 +526,8 @@
               </span>
             </td>
             <td class="p-3 text-right space-x-2">
+              <button (click)="editingStore = s" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs px-2.5 py-1.5 rounded-lg transition">Modifier</button>
+
               <button 
                 (click)="toggleStoreVerification(s)"
                 [class.bg-amber-100]="s.is_verified"
@@ -524,11 +553,11 @@
     </div>
   </div>
 
-  <!-- TAB 4: FINANCIAL ESCROW & TRADE ASSURANCE -->
+  <!-- TAB 4: FINANCIAL ESCROW -->
   <div *ngIf="activeTab === 'escrow'" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-4">
       <div>
-        <h2 class="text-lg font-black text-slate-900">Gestion du Séquestre Financier (Trade Assurance)</h2>
+        <h2 class="text-lg font-black text-slate-900">Gestion du Séquestre Financier</h2>
         <p class="text-xs text-slate-500">Protection des paiements acheteurs : libération des fonds vers les marchands après validation des livraisons.</p>
       </div>
 
@@ -569,7 +598,7 @@
             </td>
             <td class="p-3 font-bold text-slate-800">{{ ord.store?.name }}</td>
             <td class="p-3 font-mono font-black text-slate-900">
-              {{ ord.currency }} {{ ord.total_amount }}
+              {{ currencyService.formatIn(ord.total_amount, ord.currency) }}
             </td>
             <td class="p-3">
               <span class="bg-slate-100 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
@@ -589,12 +618,15 @@
             </td>
             <td class="p-3 text-right">
               <button 
-                *ngIf="ord.escrow_status === 'HELD_IN_ESCROW'"
+                *ngIf="ord.escrow_status === 'HELD_IN_ESCROW' && ord.status === 'DELIVERED'"
                 (click)="releaseEscrowPayout(ord)"
                 [disabled]="isReleasingEscrow"
                 class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm transition">
                 Débloquer Virement
               </button>
+              <span *ngIf="ord.escrow_status === 'HELD_IN_ESCROW' && ord.status !== 'DELIVERED'" class="text-slate-400 font-semibold text-xs">
+                Après livraison
+              </span>
               <span *ngIf="ord.escrow_status !== 'HELD_IN_ESCROW'" class="text-slate-400 font-semibold text-xs">
                 Terminé
               </span>
@@ -605,6 +637,8 @@
     </div>
   </div>
 
+  <app-pager *ngIf="activeTab === 'escrow'" [page]="pages.orders.page" [lastPage]="pages.orders.last" (pageChange)="loadOrders($event)"></app-pager>
+
   <!-- TAB 5: LOGISTICS FLEET OVERSIGHT & DISPATCH -->
   <div *ngIf="activeTab === 'logistics'" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-4">
@@ -613,7 +647,7 @@
         <p class="text-xs text-slate-500">Suivi en direct des expéditions internationales, dispatch d'urgence et audits d'étapes.</p>
       </div>
 
-      <button (click)="loadDeliveries()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-3 py-1.5 rounded-lg transition">
+      <button (click)="loadDeliveries(); loadCouriers()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-3 py-1.5 rounded-lg transition">
         Actualiser Flotte
       </button>
     </div>
@@ -633,7 +667,7 @@
         <tbody class="divide-y divide-slate-100">
           <tr *ngFor="let d of deliveries" class="hover:bg-slate-50">
             <td class="p-3 font-mono font-bold text-alibaba-orange">
-              <a [routerLink]="['/tracking', d.tracking_code]" target="_blank" class="hover:underline">
+              <a [routerLink]="['/track', d.tracking_code]" target="_blank" class="hover:underline">
                 {{ d.tracking_code }} ↗
               </a>
             </td>
@@ -662,6 +696,7 @@
             </td>
             <td class="p-3 text-right">
               <button 
+                *ngIf="d.status !== 'DELIVERED'"
                 (click)="openReassignModal(d)"
                 class="bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 font-bold text-xs px-2.5 py-1.5 rounded-lg transition">
                 Réassigner
@@ -673,6 +708,23 @@
     </div>
   </div>
 
+  <app-pager *ngIf="activeTab === 'logistics'" [page]="pages.deliveries.page" [lastPage]="pages.deliveries.last" (pageChange)="loadDeliveries($event)"></app-pager>
+
+  <div *ngIf="activeTab === 'logistics'" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3 text-xs">
+    <h2 class="text-lg font-black text-slate-900">Comptes Livreurs</h2>
+    <p class="text-slate-500">Un livreur inscrit ne peut se connecter qu'après validation, car il accède aux adresses des clients.</p>
+    <div *ngIf="courierMessage" class="bg-blue-50 text-blue-800 font-bold p-3 rounded-lg border border-blue-200">{{ courierMessage }}</div>
+    <div *ngFor="let c of couriers" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+      <div>
+        <div class="font-bold text-slate-900">🛵 {{ c.name }}</div>
+        <div class="text-slate-500">{{ c.email }} • {{ c.phone || 'Téléphone non renseigné' }}</div>
+      </div>
+      <button *ngIf="!c.is_active" (click)="setCourierActive(c, true)" class="bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-lg">Valider / Réactiver</button>
+      <button *ngIf="c.is_active" (click)="setCourierActive(c, false)" class="bg-red-50 text-red-700 border border-red-200 font-bold px-3 py-1.5 rounded-lg">Suspendre</button>
+    </div>
+    <p *ngIf="couriers.length === 0" class="text-slate-400">Aucun livreur inscrit.</p>
+  </div>
+
   <!-- TAB 6: CATALOG MODERATION & ANTI-COUNTERFEITING -->
   <div *ngIf="activeTab === 'catalog'" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-4">
@@ -682,6 +734,7 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <input type="search" [(ngModel)]="productSearch" (keyup.enter)="loadProducts()" placeholder="Rechercher un produit..." aria-label="Rechercher un produit" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-800" />
         <select [(ngModel)]="productFilter" (change)="loadProducts()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800">
           <option value="">Tous les statuts</option>
           <option value="APPROVED">Approuvés</option>
@@ -695,6 +748,7 @@
         <thead>
           <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
             <th class="p-3 font-bold">Produit</th>
+            <th class="p-3 font-bold">Catégorie</th>
             <th class="p-3 font-bold">Boutique Fournisseur</th>
             <th class="p-3 font-bold">Prix / MOQ</th>
             <th class="p-3 font-bold">Modération</th>
@@ -708,13 +762,14 @@
               <div class="font-bold text-slate-900">{{ p.name }}</div>
               <div class="text-[11px] text-slate-400">Stock: {{ p.stock }} {{ p.unit }}</div>
             </td>
+            <td class="p-3 text-slate-700">{{ p.category?.name || 'Sans catégorie' }}</td>
             <td class="p-3 font-bold text-slate-800">{{ p.store?.name }}</td>
             <td class="p-3 font-mono font-bold text-slate-900">
               ${{ p.base_price }} / MOQ: {{ p.moq }}
             </td>
             <td class="p-3">
               <span [class.bg-emerald-100]="p.moderation_status !== 'FLAGGED'" [class.text-emerald-800]="p.moderation_status !== 'FLAGGED'" [class.bg-red-100]="p.moderation_status === 'FLAGGED'" [class.text-red-800]="p.moderation_status === 'FLAGGED'" class="text-[10px] font-bold px-2 py-0.5 rounded-full">
-                {{ p.moderation_status === 'FLAGGED' ? '🚩 SIGNALÉ' : '✓ CONFORME' }}
+                {{ p.moderation_status === 'FLAGGED' ? '🚩 SIGNALÉ' : p.moderation_status === 'PENDING_REVIEW' ? '⏳ EN ATTENTE' : '✓ CONFORME' }}
               </span>
             </td>
             <td class="p-3">
@@ -728,6 +783,7 @@
               </button>
             </td>
             <td class="p-3 text-right space-x-2">
+              <button (click)="editingProduct = p" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs px-2.5 py-1.5 rounded-lg transition">Modifier</button>
               <button 
                 *ngIf="p.moderation_status !== 'FLAGGED'"
                 (click)="setProductModeration(p, 'FLAGGED')"
@@ -735,10 +791,10 @@
                 Signaler / Suspendre
               </button>
               <button 
-                *ngIf="p.moderation_status === 'FLAGGED'"
+                *ngIf="p.moderation_status === 'FLAGGED' || p.moderation_status === 'PENDING_REVIEW'"
                 (click)="setProductModeration(p, 'APPROVED')"
                 class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 font-bold text-xs px-2.5 py-1.5 rounded-lg transition">
-                Réapprouver
+                Approuver
               </button>
             </td>
           </tr>
@@ -746,6 +802,16 @@
       </table>
     </div>
   </div>
+
+  <app-pager *ngIf="activeTab === 'catalog'" [page]="pages.products.page" [lastPage]="pages.products.last" (pageChange)="loadProducts($event)"></app-pager>
+
+  <app-admin-categories *ngIf="activeTab === 'categories'" (changed)="loadProducts(pages.products.page)"></app-admin-categories>
+
+  <!-- Masqué et non détruit : changer d'onglet ne doit pas effacer une saisie en cours -->
+  <app-admin-site-content [hidden]="activeTab !== 'content'"></app-admin-site-content>
+
+  <app-admin-product-form *ngIf="editingProduct" [product]="editingProduct" (saved)="onProductSaved($event)" (closed)="editingProduct = undefined"></app-admin-product-form>
+  <app-admin-store-form *ngIf="editingStore" [store]="editingStore" (saved)="onStoreSaved($event)" (closed)="editingStore = undefined"></app-admin-store-form>
 
   <!-- TAB 7: DISPUTES & B2B ARBITRATION -->
   <div *ngIf="activeTab === 'disputes'" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
@@ -782,7 +848,7 @@
             <td class="p-3 font-bold text-slate-800">{{ d.store?.name }}</td>
             <td class="p-3">
               <div class="font-bold text-red-600">{{ d.reason }}</div>
-              <div class="font-mono text-slate-900 font-black">{{ d.currency }} {{ d.disputed_amount }}</div>
+              <div class="font-mono text-slate-900 font-black">{{ currencyService.formatIn(d.disputed_amount, d.currency) }}</div>
             </td>
             <td class="p-3">
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full" [ngClass]="{
@@ -818,11 +884,11 @@
   <div *ngIf="activeTab === 'settings' && settings" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
     <div class="pb-3 border-b border-slate-100">
       <h2 class="text-lg font-black text-slate-900">Paramétrage Général de la Place de Marché</h2>
-      <p class="text-xs text-slate-500">Taux de commission plateforme, règles de séquestre Trade Assurance et coordonnées officielles.</p>
+      <p class="text-xs text-slate-500">Taux de commission plateforme, règles de séquestre et coordonnées officielles.</p>
     </div>
 
-    <div *ngIf="settingsMessage" class="bg-emerald-50 text-emerald-800 text-xs font-bold p-3 rounded-lg border border-emerald-200">
-      ✓ {{ settingsMessage }}
+    <div *ngIf="settingsMessage" class="text-xs font-bold p-3 rounded-lg border" [ngClass]="settingsFailed ? 'bg-red-50 text-red-800 border-red-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'">
+      {{ settingsFailed ? '⚠️' : '✓' }} {{ settingsMessage }}
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
@@ -931,7 +997,7 @@
 
       <div class="text-xs space-y-3">
         <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
-          <div><strong>Acheteur :</strong> {{ selectedDispute.buyer?.name }} ({{ selectedDispute.currency }} {{ selectedDispute.disputed_amount }})</div>
+          <div><strong>Acheteur :</strong> {{ selectedDispute.buyer?.name }} ({{ currencyService.formatIn(selectedDispute.disputed_amount, selectedDispute.currency) }})</div>
           <div><strong>Déclaration Acheteur :</strong> "{{ selectedDispute.buyer_statement }}"</div>
           <div *ngIf="selectedDispute.vendor_statement"><strong>Réponse Fournisseur :</strong> "{{ selectedDispute.vendor_statement }}"</div>
         </div>
@@ -1008,16 +1074,26 @@
             [(ngModel)]="simulatePhone" 
             class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold text-slate-900" />
         </div>
+        <div>
+          <label for="simulateOutcome" class="font-bold text-slate-700 block mb-1">Résultat à simuler</label>
+          <select id="simulateOutcome" [(ngModel)]="simulateOutcome" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+              <option value="success">Paiement accepté</option>
+              <option value="insufficient_funds">Refus : solde insuffisant</option>
+              <option value="declined">Refus de l'opérateur</option>
+              <option value="timeout">Opérateur sans réponse</option>
+          </select>
+        </div>
       </div>
 
       <!-- Simulation Result Output -->
       <div *ngIf="simulateResult" class="bg-slate-900 text-slate-100 rounded-xl p-4 font-mono text-[11px] space-y-2">
         <div class="flex items-center justify-between border-b border-slate-800 pb-1">
-          <span class="text-emerald-400 font-bold">✓ Transaction Simulée avec Succès</span>
+          <span *ngIf="!simulateResult.error" class="text-emerald-400 font-bold">✓ Transaction Simulée avec Succès</span>
+          <span *ngIf="simulateResult.error" class="text-red-400 font-bold">✕ {{ simulateResult.error }}</span>
           <span class="text-slate-400">{{ simulateResult.result?.status }}</span>
         </div>
         <div class="text-slate-300">{{ simulateResult.result?.message }}</div>
-        <div class="text-amber-400">Réf: {{ simulateResult.result?.transaction_id }}</div>
+        <div *ngIf="!simulateResult.error" class="text-amber-400">Réf: {{ simulateResult.result?.transaction_id }}</div>
       </div>
 
       <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">

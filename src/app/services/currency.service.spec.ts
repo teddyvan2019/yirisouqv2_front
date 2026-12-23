@@ -37,4 +37,18 @@ describe('CurrencyService - Multi-Currency Conversion', () => {
     expect(service.convert(100)).toBe(723);
     expect(service.format(100)).toBe('¥723.00');
   });
+
+  it('ne reconvertit pas le montant d\'une commande', () => {
+    service.setCurrency('EUR');
+    expect(service.formatIn('117000.00', 'XOF')).toBe('117,000 FCFA');
+    expect(service.formatIn(195, 'USD')).toBe('$195.00');
+  });
+
+  it('applique les taux du serveur et ignore les taux invalides', () => {
+    service.setRates({ XOF: { rate: 610, decimals: 0 }, EUR: { rate: 0, decimals: 2 } });
+    service.setCurrency('XOF');
+    expect(service.convert(100)).toBe(61000);
+    service.setCurrency('EUR');
+    expect(service.convert(100)).toBe(92);
+  });
 });

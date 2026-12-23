@@ -69,4 +69,11 @@ describe('CartService - Alibaba Volume Tier Pricing & MOQ', () => {
     expect(service.items[0].unit_price).toBe(16.80);
     expect(service.items[0].subtotal).toBe(1008.00);
   });
+
+  it('applique le prix à jour du serveur aux articles déjà au panier', () => {
+    service.addItem(mockProduct, 10);
+    service.refreshProduct({ ...mockProduct, tiers: [], base_price: 30 });
+    expect(service.items[0].quantity).toBe(10);
+    expect(service.totalAmount).toBe(300);
+  });
 });

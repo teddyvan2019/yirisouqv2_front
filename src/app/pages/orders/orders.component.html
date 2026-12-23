@@ -1,0 +1,97 @@
+<div class="max-w-5xl mx-auto px-4 py-8 space-y-6">
+  <h1 class="text-2xl font-black text-slate-900">Mes Commandes</h1>
+
+  <div *ngIf="errorMessage" class="bg-red-50 text-red-800 text-xs font-bold p-4 rounded-xl border border-red-200">
+    ⚠️ {{ errorMessage }}
+  </div>
+
+  <div *ngIf="isLoading" class="text-center py-12 text-xs text-slate-500">Chargement de vos commandes...</div>
+
+  <div *ngIf="!isLoading && !errorMessage && orders.length === 0" class="bg-white rounded-xl p-12 text-center border border-slate-200 text-xs text-slate-500">
+    Vous n'avez pas encore passé de commande.
+    <a routerLink="/" class="text-alibaba-orange font-bold underline ml-1">Voir le catalogue</a>
+  </div>
+
+  <ng-container *ngIf="!isLoading">
+    <div *ngFor="let order of orders" class="bg-white rounded-xl shadow-card border border-slate-200 p-5 space-y-3 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <div class="font-mono font-bold text-slate-900 text-sm">{{ order.order_number }}</div>
+          <div class="text-slate-500">{{ order.created_at | date:'dd/MM/yyyy HH:mm' }} • {{ order.store?.name }}</div>
+        </div>
+        <span class="bg-slate-100 text-slate-700 text-[10px] font-extrabold px-2.5 py-1 rounded-full">{{ order.status }}</span>
+        <div class="text-base font-black text-alibaba-orange">{{ currencyService.formatIn(order.total_amount, order.currency) }}</div>
+      </div>
+
+      <div *ngFor="let item of order.items" class="text-slate-700">{{ item.quantity }} × {{ item.product.name }}</div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <a *ngIf="order.delivery" [routerLink]="['/track', order.delivery.tracking_code]" class="text-alibaba-orange font-bold underline">
+          Suivre le colis {{ order.delivery.tracking_code }}
+        </a>
+        <span *ngIf="order.dispute" class="bg-purple-50 text-purple-800 font-bold px-2.5 py-1 rounded-full">
+          Litige {{ order.dispute.dispute_code }} : {{ order.dispute.status }}
+        </span>
+        <button *ngIf="canDispute(order)" (click)="openDispute(order)" class="text-red-600 font-bold hover:underline">
+          Signaler un problème
+        </button>
+      </div>
+    </div>
+    <app-pager [page]="page" [lastPage]="lastPage" (pageChange)="loadOrders($event)"></app-pager>
+  </ng-container>
+
+  <section *ngIf="rfqs.length > 0" class="space-y-4 pt-4">
+    <h2 class="text-lg font-black text-slate-900">Mes Demandes de Devis</h2>
+    <div *ngFor="let rfq of rfqs" class="bg-white rounded-xl shadow-card border border-slate-200 p-5 space-y-3 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="font-bold text-slate-900 text-sm">{{ rfq.quantity }} × {{ rfq.product?.name }}</div>
+        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full" [ngClass]="rfqStatus(rfq).css">{{ rfqStatus(rfq).label }}</span>
+      </div>
+      <div class="text-slate-500">{{ rfq.created_at | date:'dd/MM/yyyy' }} • {{ rfq.store?.name }}</div>
+      <app-rfq-thread [rfq]="rfq" viewer="BUYER"></app-rfq-thread>
+
+      <app-rfq-offer class="block" [rfq]="rfq">
+        <a *ngIf="rfq.can_order" routerLink="/checkout" [queryParams]="{ devis: rfq.id }" class="bg-alibaba-orange hover:bg-alibaba-hover text-white font-bold px-5 py-2.5 rounded-lg">Commander à ce prix</a>
+      </app-rfq-offer>
+
+      <p *ngIf="rfq.closed_at && !rfq.order" class="font-bold text-slate-700">Vous avez clôturé cette demande le {{ rfq.closed_at | date:'dd/MM/yyyy' }}.</p>
+
+      <form *ngIf="!rfq.closed_at" (ngSubmit)="replyRfq(rfq)" class="space-y-2 border-t border-slate-100 pt-3">
+        <label [for]="'rfqReply' + rfq.id" class="block font-bold text-slate-700">Votre message à la boutique</label>
+        <textarea [id]="'rfqReply' + rfq.id" name="reply" [(ngModel)]="rfqReplies[rfq.id]" rows="3" maxlength="5000" class="w-full border border-slate-300 rounded-lg p-2.5"></textarea>
+        <div class="flex flex-wrap justify-end gap-3">
+          <button type="button" (click)="closeRfq(rfq)" [disabled]="rfqBusy" class="font-bold px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 disabled:opacity-50">✓ Marquer comme clôturé</button>
+          <button type="submit" [disabled]="rfqBusy || !rfqReplies[rfq.id]?.trim()" class="bg-alibaba-orange hover:bg-alibaba-hover text-white font-bold px-5 py-2 rounded-lg disabled:opacity-50">Envoyer</button>
+        </div>
+      </form>
+    </div>
+    <app-pager [page]="rfqPage" [lastPage]="rfqLastPage" (pageChange)="loadRfqs($event)"></app-pager>
+  </section>
+
+  <div *ngIf="disputedOrder" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-elevated border border-slate-200 max-w-md w-full p-6 space-y-4 text-xs">
+      <h2 class="font-black text-base text-slate-900">Signaler un problème : {{ disputedOrder.order_number }}</h2>
+      <p class="text-slate-600">Les fonds restent bloqués jusqu'à la décision de l'arbitre.</p>
+      <div>
+        <label for="disputeReason" class="font-bold text-slate-700 block mb-1">Motif</label>
+        <select id="disputeReason" [(ngModel)]="disputeReason" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+          <option value="NON_CONFORMING">Produit non conforme</option>
+          <option value="DAMAGED_GOODS">Marchandise endommagée</option>
+          <option value="SHIPPING_DELAY">Retard de livraison</option>
+          <option value="FRAUD_SUSPECTED">Suspicion de fraude</option>
+        </select>
+      </div>
+      <div>
+        <label for="disputeStatement" class="font-bold text-slate-700 block mb-1">Description (10 caractères minimum)</label>
+        <textarea id="disputeStatement" [(ngModel)]="disputeStatement" rows="4" maxlength="5000" class="w-full border border-slate-300 rounded-lg p-2.5"></textarea>
+      </div>
+      <div *ngIf="disputeError" class="bg-red-50 text-red-800 font-bold p-3 rounded-lg border border-red-200">⚠️ {{ disputeError }}</div>
+      <div class="flex justify-end gap-3">
+        <button (click)="disputedOrder = undefined" class="px-4 py-2 font-semibold text-slate-600">Annuler</button>
+        <button (click)="submitDispute()" [disabled]="isSubmitting || disputeStatement.trim().length < 10" class="bg-red-600 hover:bg-red-700 text-white font-bold px-5 py-2 rounded-lg disabled:opacity-50">
+          Ouvrir le litige
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

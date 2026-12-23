@@ -9,23 +9,32 @@ import { AdminComponent } from './pages/admin/admin.component';
 import { VendorComponent } from './pages/vendor/vendor.component';
 import { CourierComponent } from './pages/courier/courier.component';
 import { AuthComponent } from './pages/auth/auth.component';
+import { OrdersComponent } from './pages/orders/orders.component';
+import { authGuard } from './guards/auth.guard';
 
 const routes: Routes = [
   { path: '', component: HomeComponent },
   { path: 'product/:slug', component: ProductDetailComponent },
   { path: 'cart', component: CartComponent },
-  { path: 'checkout', component: CheckoutComponent },
+  { path: 'checkout', component: CheckoutComponent, canActivate: [authGuard] },
+  { path: 'orders', component: OrdersComponent, canActivate: [authGuard] },
   { path: 'track', component: TrackingComponent },
   { path: 'track/:trackingCode', component: TrackingComponent },
-  { path: 'admin', component: AdminComponent },
-  { path: 'vendor', component: VendorComponent },
-  { path: 'courier', component: CourierComponent },
+  { path: 'admin', component: AdminComponent, canActivate: [authGuard], data: { role: 'ADMIN' } },
+  { path: 'vendor', component: VendorComponent, canActivate: [authGuard], data: { role: 'VENDOR' } },
+  { path: 'courier', component: CourierComponent, canActivate: [authGuard], data: { role: 'DELIVERY_AGENT' } },
   { path: 'auth', component: AuthComponent },
+  { path: 'auth/reset', component: AuthComponent },
   { path: '**', redirectTo: '' }
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes, { scrollPositionRestoration: 'top' })],
+  imports: [RouterModule.forRoot(routes, {
+    scrollPositionRestoration: 'top',
+    // Les liens vers le catalogue amènent aux résultats, même si on reclique sur le lien déjà actif
+    anchorScrolling: 'enabled',
+    onSameUrlNavigation: 'reload'
+  })],
   exports: [RouterModule]
 })
 export class AppRoutingModule { }

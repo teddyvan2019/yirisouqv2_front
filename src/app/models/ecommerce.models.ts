@@ -1,3 +1,10 @@
+export interface Paginated<T> {
+  data: T[];
+  current_page: number;
+  last_page: number;
+  total: number;
+}
+
 export interface User {
   id: number;
   name: string;
@@ -5,6 +12,7 @@ export interface User {
   role: 'ADMIN' | 'VENDOR' | 'DELIVERY_AGENT' | 'BUYER';
   phone?: string;
   avatar?: string;
+  is_active?: boolean;
   store?: Store;
 }
 
@@ -23,6 +31,7 @@ export interface Store {
   total_sales: number;
   email?: string;
   phone?: string;
+  business_number?: string;
   products_count?: number;
   orders_count?: number;
   rfqs_count?: number;
@@ -30,7 +39,7 @@ export interface Store {
 
 export interface Category {
   id: number;
-  parent_id?: number;
+  parent_id?: number | null;
   name: string;
   slug: string;
   icon?: string;
@@ -38,6 +47,19 @@ export interface Category {
   description?: string;
   products_count?: number;
   children?: Category[];
+  children_count?: number;
+  is_active?: boolean;
+}
+
+export interface SiteContentGroup {
+  title: string;
+  fields: {
+    key: string;
+    label: string;
+    type: 'text' | 'textarea' | 'lines' | 'image';
+    value: string;
+    default: string;
+  }[];
 }
 
 export interface ProductTier {
@@ -62,6 +84,9 @@ export interface Product {
   is_featured: boolean;
   is_trade_assurance: boolean;
   moderation_status?: 'APPROVED' | 'PENDING_REVIEW' | 'FLAGGED';
+  is_visible?: boolean;
+  low_stock_threshold?: number;
+  units_sold?: number | string | null;
   tiers: ProductTier[];
   store?: Store;
   category?: Category;
@@ -113,7 +138,8 @@ export interface Order {
   order_number: string;
   user_id: number;
   store_id: number;
-  total_amount: number;
+  total_amount: number; // dans `currency`
+  total_amount_usd: number;
   currency: string;
   status: 'PENDING' | 'PAID' | 'PROCESSING' | 'READY_FOR_PICKUP' | 'ASSIGNED_TO_COURIER' | 'IN_TRANSIT' | 'DELIVERED' | 'CANCELLED';
   escrow_status?: 'HELD_IN_ESCROW' | 'RELEASED_TO_VENDOR' | 'REFUNDED_TO_BUYER';
@@ -123,6 +149,8 @@ export interface Order {
   shipping_address: string;
   shipping_city: string;
   shipping_country: string;
+  shipping_latitude?: number | null;
+  shipping_longitude?: number | null;
   notes?: string;
   payment_method?: string;
   created_at: string;
@@ -130,6 +158,7 @@ export interface Order {
   delivery?: Delivery;
   store?: Store;
   user?: User;
+  dispute?: Pick<Dispute, 'id' | 'dispute_code' | 'status'> & Partial<Dispute>;
 }
 
 export interface PaymentGateway {
@@ -141,7 +170,8 @@ export interface PaymentGateway {
   credentials?: Record<string, any>;
   icon?: string;
   last_tested_at?: string;
-  test_status: 'SUCCESS' | 'FAILED' | 'PENDING';
+  credentials_unreadable?: boolean;
+  test_status?: 'SUCCESS' | 'FAILED' | 'PENDING';
   test_message?: string;
 }
 
@@ -155,6 +185,15 @@ export interface Rfq {
   message: string;
   status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'NEGOTIATING';
   vendor_reply?: string;
+  /** Prix unitaire proposé par la boutique, dans `quoted_currency` (pas en USD). */
+  quoted_price?: number | string | null;
+  quoted_currency?: string | null;
+  quoted_total?: number | null;
+  quote_expires_at?: string | null;
+  can_order?: boolean;
+  order?: Pick<Order, 'id' | 'order_number'> | null;
+  closed_at?: string | null;
+  messages?: { id: number; sender: 'BUYER' | 'VENDOR'; body: string; created_at: string }[];
   created_at: string;
   product?: Product;
   store?: Store;
@@ -212,6 +251,28 @@ export interface DashboardStats {
     total_amount: string | number;
     count: number;
   }>;
+}
+
+export interface VendorTotals {
+  revenue: number;
+  fees: number;
+  orders: number;
+  customers: number;
+  average_order: number;
+  units: number;
+}
+
+/** Montants en USD. */
+export interface VendorDashboard {
+  days: number;
+  current: VendorTotals;
+  previous: VendorTotals;
+  series: { date: string; revenue: number; orders: number }[];
+  todo: Record<'to_ship' | 'rfqs' | 'disputes' | 'out_of_stock' | 'low_stock' | 'flagged', number>;
+  funds: { held: number; released: number };
+  top_products: { id: number; name: string; units: number; revenue: number }[];
+  low_stock_products: Pick<Product, 'id' | 'name' | 'stock' | 'unit' | 'images'>[];
+  recent_orders: Pick<Order, 'id' | 'order_number' | 'shipping_name' | 'total_amount' | 'currency' | 'status' | 'created_at'>[];
 }
 
 export interface PlatformSettings {

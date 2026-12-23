@@ -9,26 +9,26 @@
         alt="Livreur" />
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="text-xl font-black">{{ auth.currentUser?.name || 'Koffi Express' }}</h1>
+          <h1 class="text-xl font-black">{{ auth.currentUser?.name  }}</h1>
           <span class="bg-emerald-400 text-emerald-950 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
             En Service
           </span>
         </div>
         <p class="text-xs text-emerald-100 mt-0.5">
-          📞 {{ auth.currentUser?.phone || '+225 0102030405' }} • Livreur Express Réseau YiriSouq
+          📞 {{ auth.currentUser?.phone  }} • Livreur Express Réseau YiriSouq
         </p>
       </div>
     </div>
 
     <div class="flex items-center gap-3 bg-black/20 p-2.5 rounded-xl border border-white/10 text-xs">
       <div>
-        <div class="text-[10px] text-emerald-200 uppercase font-bold">Missions Réalisées</div>
-        <div class="text-base font-black">{{ myDeliveries.length }}</div>
+        <div class="text-[10px] text-emerald-200 uppercase font-bold">Missions Attribuées</div>
+        <div class="text-base font-black">{{ myTotal }}</div>
       </div>
       <div class="w-px h-8 bg-white/20"></div>
       <div>
         <div class="text-[10px] text-emerald-200 uppercase font-bold">Missions En Attente</div>
-        <div class="text-base font-black">{{ availableDeliveries.length }}</div>
+        <div class="text-base font-black">{{ availableTotal }}</div>
       </div>
     </div>
   </div>
@@ -37,6 +37,10 @@
   <div *ngIf="actionMessage" class="bg-emerald-50 text-emerald-800 text-xs font-bold p-3.5 rounded-xl border border-emerald-200 flex items-center justify-between">
     <span>✓ {{ actionMessage }}</span>
     <button (click)="actionMessage=''" class="text-emerald-600 font-bold">✕</button>
+  </div>
+
+  <div *ngIf="errorMessage" class="bg-red-50 text-red-800 text-xs font-bold p-3.5 rounded-xl border border-red-200">
+    ⚠️ {{ errorMessage }}
   </div>
 
   <!-- Tab Buttons -->
@@ -50,7 +54,7 @@
       class="py-2.5 px-4 rounded-xl transition flex items-center gap-2">
       <span>🛵 Missions Disponibles à Récupérer</span>
       <span class="bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full text-[10px] font-black">
-        {{ availableDeliveries.length }}
+        {{ availableTotal }}
       </span>
     </button>
 
@@ -63,7 +67,7 @@
       class="py-2.5 px-4 rounded-xl transition flex items-center gap-2">
       <span>📦 Mes Livraisons Attribuées</span>
       <span class="bg-emerald-500 text-white px-2 py-0.5 rounded-full text-[10px] font-black">
-        {{ myDeliveries.length }}
+        {{ myTotal }}
       </span>
     </button>
   </div>
@@ -98,10 +102,7 @@
               <span class="font-bold text-slate-900">{{ deliv.dropoff_address }}</span>
             </div>
 
-            <div class="flex items-center justify-between text-slate-600 bg-slate-50 p-2 rounded border border-slate-100 mt-2">
-              <span>Client: <strong>{{ deliv.order?.shipping_name }}</strong></span>
-              <span>Tél: <strong>{{ deliv.order?.shipping_phone }}</strong></span>
-            </div>
+            <p class="text-[11px] text-slate-500">L'adresse exacte et le contact du client s'affichent après acceptation.</p>
           </div>
         </div>
 
@@ -113,6 +114,8 @@
       </div>
     </div>
   </div>
+
+  <app-pager *ngIf="activeTab === 'available'" [page]="availablePage" [lastPage]="availableLastPage" (pageChange)="loadDeliveries($event, myPage)"></app-pager>
 
   <!-- TAB 2: My Active & Delivered Missions -->
   <div *ngIf="activeTab === 'my_missions'" class="space-y-4">
@@ -150,6 +153,7 @@
           <div class="text-[11px] text-slate-500">
             Destinataire: <strong>{{ deliv.order?.shipping_name }}</strong> ({{ deliv.order?.shipping_phone }})
           </div>
+          <a *ngIf="directionsUrl(deliv.order) as url" [href]="url" target="_blank" rel="noopener noreferrer" class="inline-block font-bold text-alibaba-orange underline">🧭 Itinéraire vers le point de livraison</a>
 
           <div *ngIf="deliv.proof_of_delivery_note" class="text-[11px] text-emerald-700 font-semibold bg-emerald-50 p-1.5 rounded">
             Preuve: {{ deliv.proof_of_delivery_note }}
@@ -160,7 +164,7 @@
         <div class="flex flex-col gap-2 min-w-[200px]">
           <!-- Stage 1: Ramasser -->
           <button 
-            *ngIf="deliv.status === 'ASSIGNED'"
+            *ngIf="deliv.status === 'ASSIGNED' || deliv.status === 'PICKED_UP'"
             (click)="startTransit(deliv)"
             class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs py-2.5 px-4 rounded-lg shadow-sm transition">
             📦 Confirmer Ramassage Dépôt
@@ -182,6 +186,8 @@
     </div>
   </div>
 
+  <app-pager *ngIf="activeTab === 'my_missions'" [page]="myPage" [lastPage]="myLastPage" (pageChange)="loadDeliveries(availablePage, $event)"></app-pager>
+
   <!-- Delivery Proof Modal -->
   <div *ngIf="selectedDeliveryForComplete" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-elevated border border-slate-200 max-w-md w-full p-6 space-y-4">
@@ -197,8 +203,9 @@
 
         <div>
           <label class="font-bold text-slate-700 block mb-1">Note / Preuve de Livraison :</label>
-          <textarea [(ngModel)]="proofNote" rows="3" class="w-full border border-slate-300 rounded-lg p-2.5 font-medium"></textarea>
+          <textarea [(ngModel)]="proofNote" rows="3" maxlength="255" class="w-full border border-slate-300 rounded-lg p-2.5 font-medium"></textarea>
         </div>
+        <div *ngIf="errorMessage" class="bg-red-50 text-red-800 font-bold p-3 rounded-lg border border-red-200">⚠️ {{ errorMessage }}</div>
       </div>
 
       <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">

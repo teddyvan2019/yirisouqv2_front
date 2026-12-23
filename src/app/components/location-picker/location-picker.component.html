@@ -1,0 +1,26 @@
+<div class="space-y-2">
+  <div class="flex flex-wrap items-center gap-2">
+    <button type="button" (click)="locate()" [disabled]="isLocating"
+      class="font-bold px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 disabled:opacity-50">
+      📍 {{ isLocating ? 'Recherche…' : 'Utiliser ma position' }}
+    </button>
+    <button type="button" (click)="toggleMap()" [attr.aria-expanded]="isOpen"
+      class="font-bold px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800">
+      🗺️ {{ isOpen ? 'Fermer la carte' : 'Choisir sur la carte' }}
+    </button>
+  </div>
+
+  <p *ngIf="error" role="alert" class="text-red-800 font-bold">{{ error }}</p>
+
+  <div *ngIf="isOpen">
+    <p class="text-slate-600 mb-1">Touchez la carte à l'endroit de la livraison. Vous pouvez ensuite déplacer le repère.</p>
+    <!-- isolate : la carte passe sous les menus du site -->
+    <div #mapBox class="h-72 w-full rounded-lg border border-slate-300 isolate"></div>
+  </div>
+
+  <p *ngIf="point" role="status" class="text-emerald-800 font-bold">
+    ✓ Point de livraison enregistré.
+    <span *ngIf="accuracy && accuracy > 100" class="text-amber-800">Position approximative (environ {{ accuracy | number:'1.0-0' }} m) : vérifiez le repère sur la carte.</span>
+    <button type="button" (click)="clear()" class="underline text-slate-600 ml-1">Retirer</button>
+  </p>
+</div>

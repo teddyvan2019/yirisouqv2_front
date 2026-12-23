@@ -50,7 +50,7 @@
         <!-- Protection Badges -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
           <div class="flex items-center gap-2 text-slate-800 font-bold">
-            <span class="text-amber-500">🛡️</span> Trade Assurance Garantie
+            <span class="text-amber-500">🛡️</span> Paiement Sécurisé
           </div>
           <p class="text-slate-500 text-[11px] leading-relaxed">
             Votre paiement est consigné et libéré uniquement à la confirmation de la livraison physique par le livreur.
@@ -62,8 +62,8 @@
       <div class="lg:col-span-4 space-y-5">
         <div>
           <div class="flex items-center gap-2 mb-2">
-            <span *ngIf="product.is_trade_assurance" class="trade-badge text-[10px] font-bold px-2 py-0.5 rounded">
-              Verified Wholesale
+            <span *ngIf="product.store?.is_verified" class="trade-badge text-[10px] font-bold px-2 py-0.5 rounded">
+              Fournisseur vérifié
             </span>
             <span class="text-[10px] bg-slate-100 text-slate-700 font-semibold px-2 py-0.5 rounded">
               SKU: YIRI-{{ product.id }}
@@ -79,7 +79,7 @@
         <div class="bg-white rounded-xl shadow-card border border-slate-200/80 p-4">
           <div class="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
             <span class="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              Grille Tarifaire Dégressive (Alibaba Standard)
+              Grille Tarifaire Dégressive
             </span>
             <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
               Remise directe
@@ -190,10 +190,10 @@
       <div class="lg:col-span-3 space-y-4">
         <div class="bg-white rounded-xl shadow-card border border-slate-200/80 p-5">
           <div class="flex items-center gap-2 mb-3">
-            <span class="trade-badge text-[10px] font-extrabold px-2 py-0.5 rounded">
+            <span *ngIf="product.store?.is_verified" class="trade-badge text-[10px] font-extrabold px-2 py-0.5 rounded">
               ★ Gold Supplier
             </span>
-            <span class="text-[11px] text-slate-500 font-semibold">Audité 5 Ans</span>
+            <span *ngIf="!product.store?.is_verified" class="text-[11px] text-slate-500 font-semibold">Fournisseur non vérifié</span>
           </div>
 
           <h3 class="font-black text-sm text-slate-900 leading-snug">
