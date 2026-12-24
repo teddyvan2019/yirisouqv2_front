@@ -4,12 +4,14 @@ import { ApiService } from '../../services/api.service';
 import { CurrencyService } from '../../services/currency.service';
 import { NoticeService } from '../../services/notice.service';
 import { Order, Paginated, Rfq } from '../../models/ecommerce.models';
+import { ORDER_STATUS } from '../vendor/order-status';
 
 @Component({
   selector: 'app-orders',
   templateUrl: './orders.component.html'
 })
 export class OrdersComponent implements OnInit {
+  readonly statusCss = ORDER_STATUS;
   orders: Order[] = [];
   page = 1;
   lastPage = 1;

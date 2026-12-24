@@ -133,7 +133,7 @@ export class LocationPickerComponent implements OnDestroy {
       if (this.marker) {
         this.marker.setLatLng(this.point!);
       } else {
-        const icon = this.leaflet!.divIcon({ html: '<span style="font-size:36px;line-height:40px">📍</span>', className: '', iconSize: [40, 40], iconAnchor: [20, 38] });
+        const icon = this.leaflet!.divIcon({ html: '<svg width="40" height="40" viewBox="0 0 24 24"><path d="M12 1.5a7.5 7.5 0 0 0-7.5 7.5c0 5.4 7.5 13.5 7.5 13.5S19.5 14.4 19.5 9A7.5 7.5 0 0 0 12 1.5Z" fill="#C44D00" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="9" r="2.7" fill="#fff"/></svg>', className: '', iconSize: [40, 40], iconAnchor: [20, 38] });
         this.marker = this.leaflet!.marker(this.point!, { icon, draggable: true, title: 'Point de livraison' }).addTo(map);
         this.marker.on('dragend', () => this.pick(this.marker!.getLatLng().wrap()));
       }

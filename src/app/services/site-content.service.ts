@@ -9,10 +9,14 @@ export class SiteContentService {
   // Minimum affiché si l'API ne répond pas à la toute première visite
   private content: Record<string, string> = { brand_name: 'Yiri', brand_accent: 'Souq', site_title: 'YiriSouq' };
 
+  /** Faux tant que la toute première visite attend les textes du serveur. */
+  ready = false;
+
   constructor(private api: ApiService, private title: Title) {
     try {
       // Dernière version connue, pour ne pas afficher une page vide pendant le chargement
       this.content = JSON.parse(localStorage.getItem(this.cacheKey) || '') || this.content;
+      this.ready = true;
     } catch {}
     this.title.setTitle(this.get('site_title'));
   }
@@ -21,15 +25,21 @@ export class SiteContentService {
     this.api.get<{ content: Record<string, string> }>('site-content').subscribe({
       next: res => {
         this.content = res.content;
+        this.ready = true;
         this.title.setTitle(this.get('site_title'));
         localStorage.setItem(this.cacheKey, JSON.stringify(res.content));
       },
-      error: () => {}
+      error: () => { this.ready = true; }
     });
   }
 
   get(key: string): string {
     return this.content[key] || '';
+  }
+
+  /** Les titres saisis avec un emoji en tête s'affichent sans lui. */
+  heading(key: string): string {
+    return this.get(key).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '');
   }
 
   lines(key: string): string[] {

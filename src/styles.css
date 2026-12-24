@@ -5,29 +5,63 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    accent-color: #C44D00;
+    scrollbar-color: #b6c0cc transparent;
+  }
+
   body {
     @apply bg-slate-50 text-slate-800 antialiased font-sans;
   }
+
+  h1, h2, h3 { text-wrap: balance; }
+  h1 { letter-spacing: -0.015em; }
+
+  /* Prix, quantités et dates restent alignés */
+  table, dl, input[type=number], .font-mono { font-variant-numeric: tabular-nums; }
+
+  input, textarea { caret-color: #C44D00; }
+  ::placeholder { color: #64748b; opacity: 1; }
+  ::selection { background: #FFD9BD; color: #0B1E36; }
+
+  a, button { touch-action: manipulation; }
+  button:not(:disabled):active { filter: brightness(0.94); }
+  a.underline { text-underline-offset: 3px; }
+
+  :focus-visible {
+    outline: 2px solid #C44D00;
+    outline-offset: 2px;
+  }
+  .bg-alibaba-dark :focus-visible { outline-color: #FBBF24; }
+
+  /* En dessous de 16 px, iOS agrandit la page à chaque champ touché */
+  @media (max-width: 767px) {
+    input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; }
+  }
 }
 
-/* Custom scrollbar for modern international UI */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+@layer components {
+  .trade-badge {
+    @apply inline-flex items-center gap-1 bg-amber-100 text-amber-900;
+  }
+
+  .skeleton {
+    @apply rounded-lg bg-slate-200;
+    animation: skeleton 1.4s ease-in-out infinite;
+  }
 }
 
-.trade-badge {
-  background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
-  border: 1px solid #FCD34D;
-  color: #B45309;
+@keyframes skeleton {
+  50% { opacity: 0.5; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

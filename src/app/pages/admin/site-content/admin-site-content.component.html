@@ -1,16 +1,16 @@
 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4 text-xs">
   <div class="pb-3 border-b border-slate-100">
-    <h2 class="text-lg font-black text-slate-900">Contenus du site</h2>
+    <h2 class="text-lg font-bold text-slate-900">Contenus du site</h2>
     <p class="text-slate-500">Nom, logo et textes de l'en-tête, de l'accueil et du pied de page. Un champ laissé vide n'est pas affiché.</p>
   </div>
 
   <details *ngFor="let group of groups; let first = first; trackBy: trackByTitle" [open]="first" class="border border-slate-200 rounded-xl">
-    <summary class="px-4 py-3 font-black text-sm text-slate-900 cursor-pointer">{{ group.title }}</summary>
+    <summary class="px-4 py-3 font-bold text-sm text-slate-900 cursor-pointer">{{ group.title }}</summary>
     <div class="px-4 pb-4 grid grid-cols-1 md:grid-cols-2 gap-4">
       <div *ngFor="let f of group.fields; trackBy: trackByKey" [class.md:col-span-2]="f.type !== 'text'">
         <div class="flex items-baseline justify-between gap-2 mb-1">
           <label [attr.for]="'content-' + f.key" class="font-bold text-slate-700">{{ f.label }}</label>
-          <button *ngIf="f.value !== f.default" type="button" (click)="f.value = f.default" [attr.aria-label]="'Rétablir l\'origine : ' + f.label" class="text-slate-500 hover:text-alibaba-orange underline whitespace-nowrap">Rétablir l'origine</button>
+          <button *ngIf="f.value !== f.default" type="button" (click)="f.value = f.default" [attr.aria-label]="'Rétablir l\'origine : ' + f.label" class="text-slate-500 hover:text-alibaba-action underline whitespace-nowrap">Rétablir l'origine</button>
         </div>
         <input *ngIf="f.type === 'text'" [id]="'content-' + f.key" [(ngModel)]="f.value" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
         <textarea *ngIf="f.type === 'textarea' || f.type === 'lines'" [id]="'content-' + f.key" [(ngModel)]="f.value" maxlength="1000" [rows]="f.type === 'lines' ? 4 : 2" class="w-full border border-slate-300 rounded-lg p-2.5"></textarea>
@@ -26,7 +26,7 @@
       <span class="text-slate-600">{{ changesCount }} modification(s) non enregistrée(s)</span>
       <button (click)="cancel()" [disabled]="isSaving" class="px-3 py-2 font-semibold text-slate-600">Annuler</button>
     </ng-container>
-    <button (click)="save()" [disabled]="isSaving || !changesCount" class="bg-alibaba-orange hover:bg-alibaba-hover text-white font-bold px-6 py-2.5 rounded-lg disabled:opacity-50">
+    <button (click)="save()" [disabled]="isSaving || !changesCount" class="bg-alibaba-action hover:bg-alibaba-press text-white font-bold px-6 py-2.5 rounded-lg disabled:opacity-50">
       {{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}
     </button>
   </div>

@@ -1,3 +1,4 @@
+import { IconComponent } from '../icon/icon.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { directionsUrl } from './location';
 import { LocationPickerComponent } from './location-picker.component';
@@ -6,7 +7,7 @@ describe('Point de livraison', () => {
   let fixture: ComponentFixture<LocationPickerComponent>;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ declarations: [LocationPickerComponent] });
+    TestBed.configureTestingModule({ declarations: [LocationPickerComponent, IconComponent] });
     fixture = TestBed.createComponent(LocationPickerComponent);
     fixture.detectChanges();
   });

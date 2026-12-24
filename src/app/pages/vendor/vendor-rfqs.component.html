@@ -1,12 +1,12 @@
 <div class="space-y-4">
-  <h2 class="text-lg font-black text-slate-900">Demandes de devis</h2>
+  <h2 class="text-lg font-bold text-slate-900">Demandes de devis</h2>
   <p *ngIf="!isLoading && rfqs.length === 0" class="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-600">Aucune demande de devis pour l'instant.</p>
 
   <ul class="space-y-3" [class.opacity-60]="isLoading">
     <li *ngFor="let r of rfqs" class="bg-white rounded-xl border border-slate-200 p-5 space-y-3 text-sm">
       <div class="flex flex-wrap items-center gap-2">
         <strong>{{ r.product?.name }}</strong>
-        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" [ngClass]="r.order ? 'bg-emerald-100 text-emerald-900' : r.closed_at ? 'bg-slate-200 text-slate-800' : status[r.status].css">{{ r.order ? 'Commandé' : r.closed_at ? 'Clôturé' : status[r.status].label }}</span>
+        <span class="text-xs font-bold px-2 py-0.5 rounded-full" [ngClass]="r.order ? 'bg-emerald-100 text-emerald-900' : r.closed_at ? 'bg-slate-200 text-slate-800' : status[r.status].css">{{ r.order ? 'Commandé' : r.closed_at ? 'Clôturé' : status[r.status].label }}</span>
       </div>
       <p class="text-xs text-slate-600">{{ r.user?.name }}, {{ r.created_at | date:'dd/MM/yyyy' }}. Quantité : <strong>{{ r.quantity }}</strong>
         <span *ngIf="r.target_price">, prix souhaité : <strong>{{ currency.format(r.target_price) }}</strong> l'unité</span></p>
@@ -41,7 +41,7 @@
           <textarea id="rfqText" name="text" [(ngModel)]="replyText" rows="4" maxlength="5000" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></textarea></div>
         <div class="flex justify-end gap-3">
           <button type="button" (click)="selected = undefined" class="text-xs font-bold px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Annuler</button>
-          <button type="submit" [disabled]="isSending || !replyText.trim() || (replyStatus === 'ACCEPTED' && !quotePrice)" class="bg-alibaba-orange hover:bg-alibaba-hover text-white text-sm font-bold px-5 py-2.5 rounded-lg disabled:opacity-50">Envoyer</button>
+          <button type="submit" [disabled]="isSending || !replyText.trim() || (replyStatus === 'ACCEPTED' && !quotePrice)" class="bg-alibaba-action hover:bg-alibaba-press text-white text-sm font-bold px-5 py-2.5 rounded-lg disabled:opacity-50">Envoyer</button>
         </div>
       </form>
     </li>

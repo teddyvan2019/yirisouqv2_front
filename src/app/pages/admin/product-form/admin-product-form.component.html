@@ -1,7 +1,7 @@
-<div class="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
+<div class="fixed inset-0 bg-alibaba-dark/60 z-50 flex items-center justify-center p-4">
   <form (ngSubmit)="save()" role="dialog" aria-modal="true" aria-labelledby="product-form-title" class="bg-white rounded-2xl shadow-elevated max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto text-xs">
     <div class="border-b border-slate-100 pb-3">
-      <h3 id="product-form-title" class="font-black text-base text-slate-900">Modifier la fiche produit</h3>
+      <h3 id="product-form-title" class="font-bold text-base text-slate-900">Modifier la fiche produit</h3>
       <p class="text-slate-500">Boutique : {{ product.store?.name }}</p>
     </div>
 
@@ -42,7 +42,7 @@
     <div class="space-y-3 border-t border-slate-100 pt-4">
       <div class="flex justify-between">
         <span class="font-bold text-slate-700">Images (la première est la principale)</span>
-        <button *ngIf="form.images.length < 10" type="button" (click)="form.images.push('')" class="font-bold text-alibaba-orange hover:underline">+ Ajouter une image</button>
+        <button *ngIf="form.images.length < 10" type="button" (click)="form.images.push('')" class="font-bold text-alibaba-action hover:underline">+ Ajouter une image</button>
       </div>
       <app-admin-image-field *ngFor="let image of form.images; let i = index; trackBy: trackByIndex" [value]="image" (valueChange)="form.images[i] = $event" [label]="'Image ' + (i + 1)"></app-admin-image-field>
     </div>
@@ -50,20 +50,20 @@
     <div class="space-y-2 border-t border-slate-100 pt-4">
       <div class="flex justify-between">
         <span class="font-bold text-slate-700">Prix par quantité</span>
-        <button type="button" (click)="form.tiers.push({ min_quantity: form.moq, max_quantity: null, unit_price: form.base_price })" class="font-bold text-alibaba-orange hover:underline">+ Ajouter un palier</button>
+        <button type="button" (click)="form.tiers.push({ min_quantity: form.moq, max_quantity: null, unit_price: form.base_price })" class="font-bold text-alibaba-action hover:underline">+ Ajouter un palier</button>
       </div>
       <div *ngFor="let tier of form.tiers; let i = index" class="flex items-end gap-2 bg-slate-50 p-2.5 rounded-lg">
         <label class="flex-1 text-slate-600">À partir de <input type="number" min="1" [name]="'min' + i" [(ngModel)]="tier.min_quantity" class="w-full border border-slate-300 rounded px-2 py-1" /></label>
         <label class="flex-1 text-slate-600">Jusqu'à (vide = sans limite) <input type="number" [name]="'max' + i" [(ngModel)]="tier.max_quantity" class="w-full border border-slate-300 rounded px-2 py-1" /></label>
         <label class="flex-1 text-slate-600">Prix unitaire (USD) <input type="number" step="0.01" min="0.01" [name]="'tier' + i" [(ngModel)]="tier.unit_price" class="w-full border border-slate-300 rounded px-2 py-1" /></label>
-        <button type="button" (click)="form.tiers.splice(i, 1)" [attr.aria-label]="'Retirer le palier ' + (i + 1)" class="text-red-600 font-bold px-2 py-1">✕</button>
+        <button type="button" (click)="form.tiers.splice(i, 1)" [attr.aria-label]="'Retirer le palier ' + (i + 1)" class="text-red-600 font-bold px-2 py-1"><app-icon name="close"></app-icon></button>
       </div>
     </div>
 
     <div *ngIf="error" role="alert" class="bg-red-50 text-red-800 font-bold p-3 rounded-lg border border-red-200">{{ error }}</div>
     <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
       <button type="button" (click)="closed.emit()" class="px-4 py-2 font-semibold text-slate-600">Annuler</button>
-      <button type="submit" [disabled]="isSaving" class="bg-alibaba-orange hover:bg-alibaba-hover text-white font-bold px-6 py-2.5 rounded-lg disabled:opacity-50">Enregistrer</button>
+      <button type="submit" [disabled]="isSaving" class="bg-alibaba-action hover:bg-alibaba-press text-white font-bold px-6 py-2.5 rounded-lg disabled:opacity-50">Enregistrer</button>
     </div>
   </form>
 </div>

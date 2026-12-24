@@ -7,21 +7,21 @@ module.exports = {
     extend: {
       colors: {
         alibaba: {
+          // Orange de la marque : logo et aplats sans texte
           orange: '#FF6A00',
-          hover: '#E55F00',
+          // Même teinte, assez sombre pour porter ou écrire du texte (contraste > 4,5)
+          action: '#C44D00',
+          press: '#A64100',
           dark: '#0B1E36',
-          slate: '#1E293B',
-          gray: '#F3F4F6',
-          border: '#E5E7EB',
-          gold: '#F59E0B',
-          green: '#10B981',
-          red: '#EF4444',
-          blue: '#2563EB',
+          navy: '#17335A',
         }
       },
+      fontSize: {
+        xs: ['0.8125rem', '1.2rem'],
+      },
       boxShadow: {
-        'card': '0 2px 10px rgba(0, 0, 0, 0.06)',
-        'elevated': '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+        'card': '0 1px 2px rgba(11, 30, 54, 0.06)',
+        'elevated': '0 12px 28px -8px rgba(11, 30, 54, 0.22)',
       }
     },
   },

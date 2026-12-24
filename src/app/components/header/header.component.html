@@ -1,216 +1,149 @@
-<!-- Top utility bar -->
-<div class="bg-alibaba-dark text-slate-300 text-xs py-1.5 px-4 border-b border-slate-700/60">
-  <div class="max-w-7xl mx-auto flex items-center justify-between">
-    <!-- Left: Welcome notice -->
-    <div class="flex items-center gap-4">
-      <span *ngIf="content.get('topbar_highlight')" class="flex items-center gap-1.5 text-amber-400 font-medium">
-        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
-          <path fill-rule="evenodd" d="M10 1.944A11.954 11.954 0 012.166 5C2.056 5.649 2 6.319 2 7c0 5.225 3.34 9.67 8 11.317C14.66 16.67 18 12.225 18 7c0-.682-.057-1.35-.166-2.001A11.954 11.954 0 0110 1.944zM11 14a1 1 0 11-2 0 1 1 0 012 0zm0-7a1 1 0 10-2 0v3a1 1 0 102 0V7z" clip-rule="evenodd"></path>
-        </svg>
-        {{ content.get('topbar_highlight') }}
-      </span>
-      <span class="hidden md:inline text-slate-400">{{ content.get('topbar_text') }}</span>
+<!-- Bandeau : message, devise et langue -->
+<div class="bg-alibaba-dark text-slate-300 text-xs px-4">
+  <div class="max-w-7xl mx-auto flex items-center justify-between gap-4 min-h-[2.5rem]">
+    <div class="flex items-center gap-4 min-w-0">
+      <span *ngIf="content.get('topbar_highlight')" class="text-amber-400 font-medium truncate">{{ content.get('topbar_highlight') }}</span>
+      <span class="hidden md:inline truncate">{{ content.get('topbar_text') }}</span>
     </div>
 
-    <!-- Right: Currency, Language, and Quick Role Switcher -->
-    <div class="flex items-center gap-3">
-      <!-- Currency Selector -->
-      <div class="flex items-center gap-1 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
-        <span class="text-slate-400">Devise:</span>
-        <button (click)="setCurrency('USD')" [class.text-amber-400]="currencyService.currentCurrency === 'USD'" class="hover:text-white font-semibold">USD</button>
-        <span class="text-slate-600">|</span>
-        <button (click)="setCurrency('EUR')" [class.text-amber-400]="currencyService.currentCurrency === 'EUR'" class="hover:text-white font-semibold">EUR</button>
-        <span class="text-slate-600">|</span>
-        <button (click)="setCurrency('XOF')" [class.text-amber-400]="currencyService.currentCurrency === 'XOF'" class="hover:text-white font-semibold">XOF (FCFA)</button>
-        <span class="text-slate-600">|</span>
-        <button (click)="setCurrency('CNY')" [class.text-amber-400]="currencyService.currentCurrency === 'CNY'" class="hover:text-white font-semibold">CNY</button>
-      </div>
-
-      <!-- Language Selector -->
-      <div class="flex items-center gap-1 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
-        <button (click)="setLanguage('FR')" [class.text-amber-400]="langService.currentLang === 'FR'" class="hover:text-white font-semibold">FR</button>
-        <span class="text-slate-600">/</span>
-        <button (click)="setLanguage('EN')" [class.text-amber-400]="langService.currentLang === 'EN'" class="hover:text-white font-semibold">EN</button>
-      </div>
-
-      <!-- User Authentication Status & Sign In Link -->
-      <div *ngIf="auth.isAuthenticated()" class="flex items-center gap-2">
-        <span class="text-slate-300 text-xs">
-          <span class="text-amber-400 font-bold">[{{ auth.currentUser?.role }}]</span> {{ auth.currentUser?.name }}
-        </span>
-        <button (click)="logout()" class="text-slate-400 hover:text-white underline text-xs ml-1">
-          Déconnexion
-        </button>
-      </div>
-
-      <a *ngIf="!auth.isAuthenticated()" routerLink="/auth" class="flex items-center gap-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-3 py-0.5 rounded shadow-sm transition">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>
-        <span>Se Connecter</span>
-      </a>
+    <div class="flex items-center gap-4 flex-shrink-0">
+      <label class="flex items-center gap-1.5">
+        <span>Devise</span>
+        <select [ngModel]="currencyService.currentCurrency" (ngModelChange)="setCurrency($event)"
+          class="bg-alibaba-navy text-white font-semibold rounded px-1.5 py-1">
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+          <option value="XOF">XOF (FCFA)</option>
+          <option value="CNY">CNY</option>
+        </select>
+      </label>
+      <label class="flex items-center gap-1.5">
+        <span class="sr-only">Langue</span>
+        <app-icon name="globe"></app-icon>
+        <select [ngModel]="langService.currentLang" (ngModelChange)="setLanguage($event)"
+          class="bg-alibaba-navy text-white font-semibold rounded px-1.5 py-1">
+          <option value="FR">FR</option>
+          <option value="EN">EN</option>
+        </select>
+      </label>
     </div>
   </div>
 </div>
 
-<!-- Main Marketplace Header -->
-<header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
-  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
-    <!-- Brand Logo -->
-    <a routerLink="/" class="flex items-center gap-2 text-decoration-none">
+<header class="bg-white border-b border-slate-200 relative md:sticky md:top-0 z-40">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-4 gap-y-3">
+    <a routerLink="/" class="flex items-center gap-2.5 min-w-0">
       <img *ngIf="content.get('brand_logo') as logo" [src]="logo" alt="" class="w-10 h-10 rounded-lg object-contain" />
-      <div *ngIf="!content.get('brand_logo')" class="w-10 h-10 rounded-lg bg-gradient-to-tr from-amber-600 via-alibaba-orange to-amber-500 flex items-center justify-center text-white font-extrabold text-2xl shadow-md">
+      <span *ngIf="!content.get('brand_logo')" class="w-10 h-10 rounded-lg bg-alibaba-orange flex items-center justify-center text-alibaba-dark font-bold text-2xl flex-shrink-0" aria-hidden="true">
         {{ content.get('brand_name').charAt(0) }}
-      </div>
-      <div>
-        <div class="text-2xl font-black tracking-tight text-slate-900 flex items-center leading-none">
-          {{ content.get('brand_name') }}<span class="text-alibaba-orange">{{ content.get('brand_accent') }}</span>
-          <span *ngIf="content.get('brand_badge')" class="ml-1 text-[10px] uppercase font-bold tracking-widest bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">{{ content.get('brand_badge') }}</span>
-        </div>
-        <div class="text-[10px] text-slate-500 font-semibold tracking-wider uppercase">{{ content.get('brand_tagline') }}</div>
-      </div>
+      </span>
+      <span class="min-w-0">
+        <span class="text-2xl font-bold tracking-tight text-alibaba-dark flex items-center leading-none">
+          {{ content.get('brand_name') }}<span class="text-alibaba-action">{{ content.get('brand_accent') }}</span>
+          <span *ngIf="content.get('brand_badge')" class="ml-1.5 text-xs font-semibold bg-amber-100 text-amber-900 px-1.5 rounded">{{ content.get('brand_badge') }}</span>
+        </span>
+        <span class="hidden sm:block text-xs text-slate-600 mt-1 truncate">{{ content.get('brand_tagline') }}</span>
+      </span>
     </a>
 
-    <!-- Alibaba-style Large Search Bar -->
-    <div class="flex-1 max-w-2xl hidden md:flex items-center border-2 border-alibaba-orange rounded-full overflow-hidden shadow-sm focus-within:ring-2 focus-within:ring-amber-400">
-      <select 
-        [(ngModel)]="selectedCategory" 
-        class="max-w-[10rem] bg-slate-50 text-slate-700 text-xs px-3 py-2.5 border-r border-slate-200 focus:outline-none">
+    <!-- Recherche : à côté du logo sur grand écran, sur sa propre ligne sur téléphone -->
+    <form (ngSubmit)="onSearch()" role="search"
+      class="order-last md:order-none w-full md:w-auto md:flex-1 md:max-w-2xl flex items-stretch border-2 border-alibaba-action rounded-lg overflow-hidden">
+      <select [(ngModel)]="selectedCategory" name="category" aria-label="Catégorie"
+        class="hidden lg:block max-w-[11rem] bg-slate-50 text-slate-700 text-xs px-3 border-r border-slate-200 focus:outline-none">
         <option value="">{{ langService.t('categories') }}</option>
         <ng-container *ngFor="let cat of categoryService.categories">
           <option [value]="cat.slug">{{ cat.name }}</option>
           <option *ngFor="let child of cat.children" [value]="child.slug">— {{ child.name }}</option>
         </ng-container>
       </select>
-
-      <input 
-        type="text" 
-        [(ngModel)]="searchQuery" 
-        (keyup.enter)="onSearch()"
+      <input type="search" name="q" [(ngModel)]="searchQuery" enterkeyhint="search" aria-label="Rechercher un produit"
         [placeholder]="langService.t('search_placeholder')"
-        class="flex-1 px-4 py-2 text-sm text-slate-800 focus:outline-none" />
-
-      <button 
-        (click)="onSearch()"
-        class="bg-alibaba-orange hover:bg-alibaba-hover text-white px-6 py-2.5 font-bold text-sm flex items-center gap-1.5 transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-        <span>Rechercher</span>
+        class="flex-1 min-w-0 px-3 h-11 text-sm text-slate-900 text-ellipsis focus:outline-none" />
+      <button type="submit" class="bg-alibaba-action hover:bg-alibaba-press text-white px-4 lg:px-5 font-semibold text-sm flex items-center gap-2 transition">
+        <app-icon name="search"></app-icon>
+        <span class="sr-only lg:not-sr-only">Rechercher</span>
       </button>
-    </div>
+    </form>
 
-    <!-- Right Actions: Dashboards, User & Cart -->
-    <div class="flex items-center gap-4">
-      <!-- Portal Link according to Role -->
-      <a *ngIf="auth.isAdmin()" routerLink="/admin" class="hidden sm:flex items-center gap-1.5 text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-2 rounded-lg hover:bg-blue-100 transition">
-        <span>⚙️ Admin Panel</span>
+    <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+      <a *ngIf="workspace as w" [routerLink]="w.link" class="hidden md:flex items-center gap-2 text-sm font-semibold text-alibaba-dark px-3 h-11 rounded-lg border border-slate-300 hover:bg-slate-50 transition">
+        <app-icon [name]="w.icon"></app-icon><span>{{ w.label }}</span>
       </a>
 
-      <a *ngIf="auth.isVendor()" routerLink="/vendor" class="hidden sm:flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg hover:bg-amber-100 transition">
-        <span>🏬 Ma Boutique</span>
+      <a *ngIf="!auth.isAuthenticated()" routerLink="/auth" class="flex items-center gap-2 text-sm font-semibold text-alibaba-dark px-3 h-11 rounded-lg hover:bg-slate-100 transition">
+        <app-icon name="person" class="text-lg"></app-icon><span class="sr-only sm:not-sr-only">Se connecter</span>
       </a>
 
-      <a *ngIf="auth.isDelivery()" routerLink="/courier" class="hidden sm:flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg hover:bg-emerald-100 transition">
-        <span>🛵 Espace Livreur</span>
-      </a>
-
-      <!-- User Menu -->
-      <div class="relative">
-        <button 
-          (click)="showUserDropdown = !showUserDropdown"
-          class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-100 transition">
-          <img 
-            [src]="auth.currentUser?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100'" 
-            class="w-8 h-8 rounded-full border border-slate-300 object-cover" 
-            alt="Avatar" />
-          <div class="text-left hidden lg:block">
-            <div class="text-xs font-bold text-slate-800 leading-none truncate max-w-[120px]">
-              {{ auth.currentUser?.name || 'Mon Compte' }}
-            </div>
-            <div class="text-[10px] text-slate-500">{{ auth.currentUser?.role || 'Se connecter' }}</div>
-          </div>
+      <div *ngIf="auth.currentUser as user" class="relative" (click)="$event.stopPropagation()">
+        <button type="button" (click)="showUserDropdown = !showUserDropdown; showCategoriesMenu = false" [attr.aria-expanded]="showUserDropdown"
+          class="flex items-center gap-2 px-2 h-11 rounded-lg hover:bg-slate-100 transition">
+          <img *ngIf="user.avatar" [src]="user.avatar" class="w-8 h-8 rounded-full object-cover" alt="" />
+          <span *ngIf="!user.avatar" class="w-8 h-8 rounded-full bg-alibaba-dark text-white font-semibold text-sm flex items-center justify-center">{{ user.name.charAt(0) }}</span>
+          <span class="sr-only lg:not-sr-only text-left">
+            <span class="block text-sm font-semibold text-slate-900 leading-tight truncate max-w-[9rem]">{{ user.name }}</span>
+            <span class="block text-xs text-slate-600 leading-tight">{{ user.role | label:'role' }}</span>
+          </span>
+          <app-icon name="chevron" class="text-slate-500 text-xs"></app-icon>
         </button>
 
-        <!-- Dropdown Menu -->
-        <div *ngIf="showUserDropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-elevated border border-slate-200 py-1 z-50">
-          <div *ngIf="auth.isAuthenticated()" class="px-4 py-2 border-b border-slate-100">
-            <p class="text-xs font-bold text-slate-900">{{ auth.currentUser?.name }}</p>
-            <p class="text-[11px] text-slate-500 truncate">{{ auth.currentUser?.email }}</p>
+        <div *ngIf="showUserDropdown" (click)="showUserDropdown = false" class="absolute right-0 mt-2 w-60 bg-white rounded-lg shadow-elevated border border-slate-200 py-1.5 z-50 text-sm text-slate-800">
+          <div class="px-4 py-2 border-b border-slate-100 mb-1">
+            <p class="font-semibold text-slate-900 truncate">{{ user.name }}</p>
+            <p class="text-xs text-slate-600 truncate">{{ user.email }}</p>
           </div>
-
-          <a *ngIf="auth.isAdmin()" routerLink="/admin" (click)="showUserDropdown=false" class="block px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 font-medium">Panneau Administrateur</a>
-          <a *ngIf="auth.isVendor()" routerLink="/vendor" (click)="showUserDropdown=false" class="block px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 font-medium">Tableau Boutique Vendeur</a>
-          <a *ngIf="auth.isDelivery()" routerLink="/courier" (click)="showUserDropdown=false" class="block px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 font-medium">Missions de Livraison</a>
-          <a *ngIf="auth.isAuthenticated()" routerLink="/orders" (click)="showUserDropdown=false" class="block px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 font-medium">Mes Commandes</a>
-          <a routerLink="/cart" (click)="showUserDropdown=false" class="block px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 font-medium">Mon Panier</a>
-          
+          <a *ngIf="workspace as w" [routerLink]="w.link" class="flex items-center gap-2.5 px-4 py-2.5 hover:bg-slate-50"><app-icon [name]="w.icon"></app-icon>{{ w.label }}</a>
+          <a routerLink="/orders" class="flex items-center gap-2.5 px-4 py-2.5 hover:bg-slate-50"><app-icon name="box"></app-icon>Mes commandes</a>
+          <a routerLink="/cart" class="flex items-center gap-2.5 px-4 py-2.5 hover:bg-slate-50"><app-icon name="cart"></app-icon>Mon panier</a>
           <div class="border-t border-slate-100 my-1"></div>
-          
-          <button *ngIf="auth.isAuthenticated()" (click)="logout()" class="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 font-medium">
-            Déconnexion
-          </button>
-          <a *ngIf="auth.isAuthenticated() && !auth.isAdmin()" routerLink="/compte/suppression" (click)="showUserDropdown=false" class="block px-4 py-2 text-xs text-slate-600 hover:bg-slate-50 font-medium">Supprimer mon compte</a>
-          <a *ngIf="!auth.isAuthenticated()" routerLink="/auth" (click)="showUserDropdown=false" class="block px-4 py-2 text-xs text-alibaba-orange font-bold hover:bg-slate-50">
-            Connexion / Inscription
-          </a>
+          <button type="button" (click)="logout()" class="w-full text-left px-4 py-2.5 hover:bg-slate-50">Déconnexion</button>
+          <a *ngIf="!auth.isAdmin()" routerLink="/compte/suppression" class="block px-4 py-2.5 text-slate-600 hover:bg-slate-50">Supprimer mon compte</a>
         </div>
       </div>
 
-      <!-- Cart Button with Dynamic Badge -->
-      <a routerLink="/cart" class="relative flex items-center gap-2 p-2 rounded-lg bg-slate-100 hover:bg-slate-200 transition text-slate-800">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path>
-        </svg>
-        <span *ngIf="cart.itemCount > 0" class="absolute -top-1 -right-1 bg-alibaba-orange text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+      <a routerLink="/cart" [attr.aria-label]="'Panier, ' + cart.itemCount + ' article(s)'" class="relative flex items-center gap-2 px-3 h-11 rounded-lg hover:bg-slate-100 transition text-alibaba-dark">
+        <app-icon name="cart" class="text-xl"></app-icon>
+        <span *ngIf="cart.itemCount > 0" class="absolute top-0 left-7 md:left-7 bg-alibaba-action text-white text-xs font-semibold min-w-[1.25rem] h-5 px-1 rounded-full flex items-center justify-center">
           {{ cart.itemCount }}
         </span>
-        <span class="hidden md:inline text-xs font-bold">{{ currencyService.format(cart.totalAmount) }}</span>
+        <span class="hidden md:inline text-sm font-semibold ml-1">{{ currencyService.format(cart.totalAmount) }}</span>
       </a>
     </div>
   </div>
 
-  <!-- Secondary Navigation Bar -->
-  <div class="bg-slate-900 text-white text-xs px-4">
-    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
-      <div class="flex items-center gap-6 py-2 whitespace-nowrap min-w-0">
-        <div class="relative flex-shrink-0">
-          <button 
-            (click)="showCategoriesMenu = !showCategoriesMenu"
-            class="flex items-center gap-2 font-bold text-amber-400 hover:text-amber-300 py-1 px-2 rounded hover:bg-slate-800 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-            <span>{{ langService.t('categories') }}</span>
-          </button>
+  <nav class="bg-alibaba-dark text-white text-sm px-4" aria-label="Catégories">
+    <div class="max-w-7xl mx-auto flex items-center gap-6 whitespace-nowrap">
+      <div class="relative flex-shrink-0" (click)="$event.stopPropagation()">
+        <button type="button" (click)="showCategoriesMenu = !showCategoriesMenu; showUserDropdown = false" [attr.aria-expanded]="showCategoriesMenu"
+          class="flex items-center gap-2 font-semibold h-11 hover:text-amber-300 transition">
+          <app-icon name="menu"></app-icon>
+          <span>{{ langService.t('categories') }}</span>
+        </button>
 
-          <!-- Dropdown Mega Menu -->
-          <div *ngIf="showCategoriesMenu" class="absolute left-0 mt-2 w-64 bg-white text-slate-800 rounded-lg shadow-elevated border border-slate-200 py-2 z-50">
-            <ng-container *ngFor="let cat of categoryService.categories">
-            <a 
-              [routerLink]="['/']" 
-              [queryParams]="{category: cat.slug}" fragment="catalogue"
-              (click)="showCategoriesMenu = false"
-              class="flex items-center justify-between px-4 py-2 hover:bg-amber-50 hover:text-alibaba-orange transition text-xs font-semibold">
-              <span>{{ cat.name }}</span>
-              <span class="text-slate-400 text-[10px]">{{ cat.products_count }} réf</span>
+        <div *ngIf="showCategoriesMenu" (click)="showCategoriesMenu = false" class="absolute left-0 mt-1 w-72 max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto bg-white text-slate-800 rounded-lg shadow-elevated border border-slate-200 py-2 z-50">
+          <ng-container *ngFor="let cat of categoryService.categories">
+            <a routerLink="/" [queryParams]="{category: cat.slug}" fragment="catalogue"
+              class="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50 font-semibold">
+              <span class="truncate">{{ cat.name }}</span><span class="text-slate-500 text-xs font-normal">{{ cat.products_count }}</span>
             </a>
-            <a *ngFor="let child of cat.children" routerLink="/" [queryParams]="{category: child.slug}" fragment="catalogue" (click)="showCategoriesMenu = false"
-              class="flex items-center justify-between pl-8 pr-4 py-1.5 hover:bg-amber-50 hover:text-alibaba-orange transition text-xs">
-              <span>{{ child.name }}</span>
-              <span class="text-slate-400 text-[10px]">{{ child.products_count }} réf</span>
+            <a *ngFor="let child of cat.children" routerLink="/" [queryParams]="{category: child.slug}" fragment="catalogue"
+              class="flex items-center justify-between gap-3 pl-8 pr-4 py-2 hover:bg-slate-50">
+              <span class="truncate">{{ child.name }}</span><span class="text-slate-500 text-xs">{{ child.products_count }}</span>
             </a>
-            </ng-container>
-          </div>
-        </div>
-
-        <!-- Seuls les liens défilent : sinon le menu des catégories serait rogné -->
-        <div class="flex items-center gap-6 overflow-x-auto min-w-0 pb-0.5">
-        <a routerLink="/" [queryParams]="{featured: true}" fragment="catalogue" class="hover:text-amber-400 transition font-medium">{{ content.get('nav_featured') }}</a>
-        <a *ngFor="let cat of categoryService.categories.slice(0, 4)" routerLink="/" [queryParams]="{category: cat.slug}" fragment="catalogue" class="hover:text-amber-400 transition font-medium">{{ cat.name }}</a>
-        <a routerLink="/admin" *ngIf="auth.isAdmin()" class="text-blue-400 hover:text-blue-300 font-bold transition">🛡️ Vault Passerelles de Paiement</a>
-        <a routerLink="/courier" *ngIf="auth.isDelivery()" class="text-emerald-400 hover:text-emerald-300 font-bold transition">📦 Tableau de Bord Livreur</a>
+          </ng-container>
         </div>
       </div>
 
-      <div class="hidden lg:flex items-center gap-4 py-2 text-slate-400 text-[11px] whitespace-nowrap">
+      <!-- Seuls les liens défilent : sinon le menu des catégories serait rogné -->
+      <div class="flex-1 flex items-center gap-6 overflow-x-auto min-w-0 no-scrollbar text-slate-200">
+        <a routerLink="/" [queryParams]="{featured: true}" fragment="catalogue" class="py-3 hover:text-white transition">{{ content.get('nav_featured') }}</a>
+        <a *ngFor="let cat of categoryService.categories.slice(0, 4)" routerLink="/" [queryParams]="{category: cat.slug}" fragment="catalogue" class="py-3 hover:text-white transition">{{ cat.name }}</a>
+      </div>
+
+      <div *ngIf="content.get('nav_note') || content.get('nav_note_highlight')" class="hidden xl:flex items-center gap-4 text-slate-300 text-xs">
         <span *ngIf="content.get('nav_note')">{{ content.get('nav_note') }}</span>
-        <span *ngIf="content.get('nav_note_highlight')" class="text-emerald-400 font-semibold">● {{ content.get('nav_note_highlight') }}</span>
+        <span *ngIf="content.get('nav_note_highlight')" class="flex items-center gap-1.5 text-emerald-300"><app-icon name="shield"></app-icon>{{ content.get('nav_note_highlight') }}</span>
       </div>
     </div>
-  </div>
+  </nav>
 </header>

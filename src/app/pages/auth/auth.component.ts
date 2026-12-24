@@ -11,8 +11,8 @@ export class AuthComponent implements OnInit {
   mode: 'login' | 'register' | 'forgot' | 'reset' = 'login';
 
   readonly titles = {
-    login: ['Connexion Espace Membre', 'Accédez à votre espace Acheteur, Boutique ou Livreur.'],
-    register: ['Créer un Compte International', 'Rejoignez la place de marché internationale.'],
+    login: ['Connexion', 'Accédez à votre espace acheteur, boutique ou livreur.'],
+    register: ['Créer un compte', 'Rejoignez la place de marché internationale.'],
     forgot: ['Mot de passe oublié', 'Indiquez votre adresse e-mail pour recevoir un lien de réinitialisation.'],
     reset: ['Nouveau mot de passe', 'Choisissez un nouveau mot de passe pour votre compte.']
   };

@@ -1,9 +1,9 @@
 <div class="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans">
   <app-header></app-header>
   <div *ngIf="notice.message$ | async as message" role="alert"
-    class="sticky top-0 z-[60] bg-red-50 text-red-800 text-xs font-bold px-4 py-3 border-b border-red-200 flex items-center justify-between gap-4">
-    <span>⚠️ {{ message }}</span>
-    <button type="button" (click)="notice.clear()" aria-label="Fermer" class="font-black">✕</button>
+    class="sticky top-0 z-[60] bg-red-50 text-red-800 text-sm font-semibold px-4 py-3 border-b border-red-200 flex items-center justify-between gap-4">
+    <span><app-icon name="alert"></app-icon> {{ message }}</span>
+    <button type="button" (click)="notice.clear()" aria-label="Fermer" class="font-bold"><app-icon name="close"></app-icon></button>
   </div>
   <main class="flex-1">
     <router-outlet></router-outlet>

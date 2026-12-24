@@ -1,10 +1,10 @@
 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
   <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-4">
     <div>
-      <h2 class="text-lg font-black text-slate-900">Catégories du site</h2>
+      <h2 class="text-lg font-bold text-slate-900">Catégories du site</h2>
       <p class="text-xs text-slate-500">Elles s'affichent dans le menu, la recherche et l'accueil, dans l'ordre ci-dessous. Les quatre premières ont un lien direct dans le menu.</p>
     </div>
-    <button (click)="openForm()" class="bg-alibaba-orange hover:bg-alibaba-hover text-white font-bold text-xs px-4 py-2 rounded-lg whitespace-nowrap">+ Nouvelle catégorie</button>
+    <button (click)="openForm()" class="bg-alibaba-action hover:bg-alibaba-press text-white font-bold text-xs px-4 py-2 rounded-lg whitespace-nowrap">+ Nouvelle catégorie</button>
   </div>
 
   <div *ngIf="message" role="status" class="text-xs font-bold p-3 rounded-lg border" [ngClass]="failed ? 'bg-red-50 text-red-800 border-red-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'">
@@ -28,15 +28,15 @@
       <tbody class="divide-y divide-slate-100">
         <tr *ngFor="let c of rows" class="hover:bg-slate-50">
           <td class="p-3 whitespace-nowrap">
-            <button (click)="move(c, -1)" [disabled]="isBusy || !canMove(c, -1)" [attr.aria-label]="'Monter ' + c.name" class="w-7 h-7 rounded border border-slate-200 font-bold disabled:opacity-30">↑</button>
-            <button (click)="move(c, 1)" [disabled]="isBusy || !canMove(c, 1)" [attr.aria-label]="'Descendre ' + c.name" class="w-7 h-7 rounded border border-slate-200 font-bold disabled:opacity-30 ml-1">↓</button>
+            <button (click)="move(c, -1)" [disabled]="isBusy || !canMove(c, -1)" [attr.aria-label]="'Monter ' + c.name" class="w-7 h-7 rounded border border-slate-200 font-bold disabled:opacity-30"><app-icon name="up"></app-icon></button>
+            <button (click)="move(c, 1)" [disabled]="isBusy || !canMove(c, 1)" [attr.aria-label]="'Descendre ' + c.name" class="w-7 h-7 rounded border border-slate-200 font-bold disabled:opacity-30 ml-1"><app-icon name="down"></app-icon></button>
           </td>
           <td class="p-3">
             <div class="flex items-center gap-3" [class.pl-8]="c.parent_id">
               <img *ngIf="c.image" [src]="c.image" alt="" class="w-10 h-10 rounded-lg object-cover border border-slate-200 flex-shrink-0" />
               <div class="min-w-0">
                 <div class="font-bold text-slate-900">{{ c.name }}</div>
-                <div class="text-[11px] text-slate-500 max-w-md">{{ c.description }}</div>
+                <div class="text-xs text-slate-500 max-w-md">{{ c.description }}</div>
               </div>
             </div>
           </td>
@@ -57,9 +57,9 @@
   </div>
 </div>
 
-<div *ngIf="editing" class="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
+<div *ngIf="editing" class="fixed inset-0 bg-alibaba-dark/60 z-50 flex items-center justify-center p-4">
   <form (ngSubmit)="save()" role="dialog" aria-modal="true" aria-labelledby="category-form-title" class="bg-white rounded-2xl shadow-elevated max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto text-xs">
-    <h3 id="category-form-title" class="font-black text-base text-slate-900 border-b border-slate-100 pb-3">{{ editing.id ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}</h3>
+    <h3 id="category-form-title" class="font-bold text-base text-slate-900 border-b border-slate-100 pb-3">{{ editing.id ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}</h3>
     <div *ngIf="formError" role="alert" class="bg-red-50 text-red-800 font-bold p-3 rounded-lg border border-red-200">{{ formError }}</div>
 
     <div>
@@ -89,14 +89,14 @@
 
     <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
       <button type="button" (click)="editing = undefined" class="px-4 py-2 font-semibold text-slate-600">Annuler</button>
-      <button type="submit" [disabled]="isBusy" class="bg-alibaba-orange hover:bg-alibaba-hover text-white font-bold px-6 py-2.5 rounded-lg disabled:opacity-50">Enregistrer</button>
+      <button type="submit" [disabled]="isBusy" class="bg-alibaba-action hover:bg-alibaba-press text-white font-bold px-6 py-2.5 rounded-lg disabled:opacity-50">Enregistrer</button>
     </div>
   </form>
 </div>
 
-<div *ngIf="deleting" class="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
+<div *ngIf="deleting" class="fixed inset-0 bg-alibaba-dark/60 z-50 flex items-center justify-center p-4">
   <div role="dialog" aria-modal="true" aria-labelledby="category-delete-title" class="bg-white rounded-2xl shadow-elevated max-w-md w-full p-6 space-y-4 text-xs">
-    <h3 id="category-delete-title" class="font-black text-base text-slate-900">Supprimer « {{ deleting.name }} » ?</h3>
+    <h3 id="category-delete-title" class="font-bold text-base text-slate-900">Supprimer « {{ deleting.name }} » ?</h3>
     <div *ngIf="deleteError" role="alert" class="bg-red-50 text-red-800 font-bold p-3 rounded-lg border border-red-200">{{ deleteError }}</div>
 
     <p *ngIf="deleting.children_count" class="text-slate-600">Cette catégorie contient {{ deleting.children_count }} sous-catégorie(s). Supprimez-les ou déplacez-les d'abord.</p>

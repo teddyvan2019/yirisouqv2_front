@@ -2,10 +2,10 @@
   <div class="flex items-center gap-4">
     <img *ngIf="store?.logo" [src]="store?.logo" alt="" class="w-14 h-14 rounded-xl object-cover border border-slate-200 bg-white" />
     <div class="min-w-0">
-      <h1 class="text-xl font-black text-slate-900 truncate">{{ store?.name || 'Ma boutique' }}</h1>
+      <h1 class="text-xl font-bold text-slate-900 truncate">{{ store?.name || 'Ma boutique' }}</h1>
       <p class="text-xs text-slate-600">
         {{ store?.country }}
-        <span *ngIf="store?.is_verified" class="ml-2 font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">★ Boutique vérifiée</span>
+        <span *ngIf="store?.is_verified" class="ml-2 font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full"><app-icon name="star"></app-icon> Boutique vérifiée</span>
       </p>
     </div>
   </div>
@@ -22,7 +22,7 @@
   <nav aria-label="Espace boutique" class="flex gap-1 border-b border-slate-200 overflow-x-auto overflow-y-hidden">
     <button *ngFor="let tab of tabs" type="button" (click)="open(tab.id)"
       [attr.aria-current]="activeTab === tab.id ? 'page' : null"
-      [ngClass]="activeTab === tab.id ? 'border-alibaba-orange text-slate-900' : 'border-transparent text-slate-600 hover:text-slate-900'"
+      [ngClass]="activeTab === tab.id ? 'border-alibaba-action text-slate-900' : 'border-transparent text-slate-600 hover:text-slate-900'"
       class="px-4 py-3 text-sm font-bold whitespace-nowrap border-b-2 transition">{{ tab.label }}</button>
   </nav>
 

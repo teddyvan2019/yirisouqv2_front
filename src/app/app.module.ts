@@ -38,6 +38,9 @@ import { PhoneInputComponent } from './components/phone-input/phone-input.compon
 import { LocationPickerComponent } from './components/location-picker/location-picker.component';
 import { RfqThreadComponent } from './components/rfq-thread/rfq-thread.component';
 import { RfqOfferComponent } from './components/rfq-offer/rfq-offer.component';
+import { IconComponent } from './components/icon/icon.component';
+import { ImageFallbackDirective } from './components/icon/image-fallback.directive';
+import { LabelPipe } from './components/icon/label.pipe';
 import { PagerComponent } from './components/pager/pager.component';
 import { AuthInterceptor } from './services/auth.interceptor';
 import { AppErrorHandler } from './services/notice.service';
@@ -69,6 +72,9 @@ import { AppErrorHandler } from './services/notice.service';
     OrdersComponent,
     AccountDeletionComponent,
     PagerComponent,
+    IconComponent,
+    ImageFallbackDirective,
+    LabelPipe,
     CountrySelectComponent,
     PhoneInputComponent,
     LocationPickerComponent,

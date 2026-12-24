@@ -5,6 +5,9 @@ import { NoticeService } from '../../services/notice.service';
 import { CategoryService } from '../../services/category.service';
 import { CurrencyService } from '../../services/currency.service';
 import { DashboardStats, Delivery, Dispute, Order, Paginated, PaymentGateway, PlatformSettings, Product, Store, User } from '../../models/ecommerce.models';
+import { IconName } from '../../components/icon/icons';
+
+type AdminTab = 'overview' | 'gateways' | 'stores' | 'escrow' | 'logistics' | 'catalog' | 'categories' | 'content' | 'disputes' | 'settings';
 
 @Component({
   selector: 'app-admin',
@@ -12,7 +15,19 @@ import { DashboardStats, Delivery, Dispute, Order, Paginated, PaymentGateway, Pl
   styleUrls: ['./admin.component.css']
 })
 export class AdminComponent implements OnInit {
-  activeTab: 'overview' | 'gateways' | 'stores' | 'escrow' | 'logistics' | 'catalog' | 'categories' | 'content' | 'disputes' | 'settings' = 'overview';
+  readonly tabs: { id: AdminTab; label: string; icon: IconName }[] = [
+    { id: 'overview', label: 'Vue d\'ensemble', icon: 'chart' },
+    { id: 'gateways', label: 'Paiements', icon: 'card' },
+    { id: 'stores', label: 'Boutiques', icon: 'store' },
+    { id: 'escrow', label: 'Séquestre', icon: 'lock' },
+    { id: 'logistics', label: 'Livraisons', icon: 'bike' },
+    { id: 'catalog', label: 'Produits', icon: 'box' },
+    { id: 'categories', label: 'Catégories', icon: 'folder' },
+    { id: 'content', label: 'Contenus', icon: 'edit' },
+    { id: 'disputes', label: 'Litiges', icon: 'scale' },
+    { id: 'settings', label: 'Paramètres', icon: 'settings' }
+  ];
+  activeTab: AdminTab = 'overview';
   isLoading = true;
   pages = {
     orders: { page: 1, last: 1 },
