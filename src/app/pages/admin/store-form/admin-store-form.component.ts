@@ -11,15 +11,15 @@ export class AdminStoreFormComponent implements OnInit {
   @Output() saved = new EventEmitter<Store>();
   @Output() closed = new EventEmitter<void>();
 
-  form!: Pick<Store, 'name' | 'description' | 'country' | 'phone' | 'email' | 'logo' | 'banner'>;
+  form!: Pick<Store, 'name' | 'description' | 'country' | 'city' | 'address' | 'phone' | 'email' | 'logo' | 'banner'>;
   isSaving = false;
   error = '';
 
   constructor(private api: ApiService) {}
 
   ngOnInit(): void {
-    const { name, description, country, phone, email, logo, banner } = this.store;
-    this.form = { name, description, country, phone, email, logo, banner };
+    const { name, description, country, city, address, phone, email, logo, banner } = this.store;
+    this.form = { name, description, country, city, address, phone, email, logo, banner };
   }
 
   save(): void {

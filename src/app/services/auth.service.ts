@@ -91,6 +91,13 @@ export class AuthService {
     return this.api.post<{ message: string }>('auth/reset-password', payload).pipe(tap(() => this.clearSession()));
   }
 
+  /** Ferme aussi la session de ce navigateur si c'est celle du compte supprimé. */
+  public deleteAccount(email: string, password: string): Observable<{ message: string }> {
+    return this.api.post<{ message: string }>('auth/delete-account', { email, password }).pipe(tap(() => {
+      if (this.currentUser?.email.toLowerCase() === email.toLowerCase()) this.clearSession();
+    }));
+  }
+
   public logout(): void {
     if (localStorage.getItem('yiri_token')) {
       // Révoque le jeton côté serveur ; la session locale est effacée dans tous les cas

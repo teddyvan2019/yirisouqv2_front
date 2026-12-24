@@ -146,6 +146,7 @@
           <button *ngIf="auth.isAuthenticated()" (click)="logout()" class="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 font-medium">
             Déconnexion
           </button>
+          <a *ngIf="auth.isAuthenticated() && !auth.isAdmin()" routerLink="/compte/suppression" (click)="showUserDropdown=false" class="block px-4 py-2 text-xs text-slate-600 hover:bg-slate-50 font-medium">Supprimer mon compte</a>
           <a *ngIf="!auth.isAuthenticated()" routerLink="/auth" (click)="showUserDropdown=false" class="block px-4 py-2 text-xs text-alibaba-orange font-bold hover:bg-slate-50">
             Connexion / Inscription
           </a>

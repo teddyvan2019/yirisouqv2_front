@@ -3,7 +3,7 @@ import { ApiService } from '../../services/api.service';
 import { ImageUploadService } from '../../services/image-upload.service';
 import { Store } from '../../models/ecommerce.models';
 
-type StoreForm = Pick<Store, 'name' | 'description' | 'country' | 'phone' | 'email' | 'business_number' | 'logo' | 'banner'>;
+type StoreForm = Pick<Store, 'name' | 'description' | 'country' | 'city' | 'address' | 'phone' | 'email' | 'business_number' | 'logo' | 'banner'>;
 
 @Component({
   selector: 'app-vendor-store',
@@ -22,8 +22,8 @@ export class VendorStoreComponent implements OnInit {
   constructor(private api: ApiService, public images: ImageUploadService) {}
 
   ngOnInit(): void {
-    const { name, description, country, phone, email, business_number, logo, banner } = this.store;
-    this.form = { name, description, country, phone, email, business_number, logo, banner };
+    const { name, description, country, city, address, phone, email, business_number, logo, banner } = this.store;
+    this.form = { name, description, country, city, address, phone, email, business_number, logo, banner };
   }
 
   async setImage(field: 'logo' | 'banner', input: HTMLInputElement): Promise<void> {

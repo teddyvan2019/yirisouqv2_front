@@ -25,6 +25,9 @@ export interface Store {
   logo?: string;
   banner?: string;
   country: string;
+  city?: string | null;
+  /** Adresse de ramassage : visible de la boutique, de l'administrateur et du livreur en charge. */
+  address?: string | null;
   is_verified: boolean;
   is_active?: boolean;
   rating: number;

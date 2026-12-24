@@ -14,6 +14,11 @@
     Votre boutique est suspendue : vos produits ne sont plus visibles ni achetables. Contactez le support.
   </div>
 
+  <div *ngIf="store && (!store.address || !store.phone) && activeTab !== 'store'" class="bg-amber-50 text-amber-900 text-sm p-4 rounded-xl border border-amber-200">
+    Les livreurs ne savent pas où récupérer vos colis.
+    <button type="button" (click)="open('store')" class="font-bold underline">Ajouter l'adresse et le téléphone</button>
+  </div>
+
   <nav aria-label="Espace boutique" class="flex gap-1 border-b border-slate-200 overflow-x-auto overflow-y-hidden">
     <button *ngFor="let tab of tabs" type="button" (click)="open(tab.id)"
       [attr.aria-current]="activeTab === tab.id ? 'page' : null"

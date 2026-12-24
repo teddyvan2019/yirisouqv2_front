@@ -10,6 +10,7 @@ import { VendorComponent } from './pages/vendor/vendor.component';
 import { CourierComponent } from './pages/courier/courier.component';
 import { AuthComponent } from './pages/auth/auth.component';
 import { OrdersComponent } from './pages/orders/orders.component';
+import { AccountDeletionComponent } from './pages/account-deletion/account-deletion.component';
 import { authGuard } from './guards/auth.guard';
 
 const routes: Routes = [
@@ -25,6 +26,7 @@ const routes: Routes = [
   { path: 'courier', component: CourierComponent, canActivate: [authGuard], data: { role: 'DELIVERY_AGENT' } },
   { path: 'auth', component: AuthComponent },
   { path: 'auth/reset', component: AuthComponent },
+  { path: 'compte/suppression', component: AccountDeletionComponent },
   { path: '**', redirectTo: '' }
 ];
 

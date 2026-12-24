@@ -3,7 +3,7 @@ import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { CurrencyService } from '../../services/currency.service';
 import { Delivery, Paginated } from '../../models/ecommerce.models';
-import { directionsUrl } from '../../components/location-picker/location';
+import { directionsUrl, storeDirectionsUrl } from '../../components/location-picker/location';
 
 @Component({
   selector: 'app-courier',
@@ -12,6 +12,7 @@ import { directionsUrl } from '../../components/location-picker/location';
 })
 export class CourierComponent implements OnInit {
   readonly directionsUrl = directionsUrl;
+  readonly storeDirectionsUrl = storeDirectionsUrl;
   activeTab: 'available' | 'my_missions' = 'available';
   availableDeliveries: Delivery[] = [];
   myDeliveries: Delivery[] = [];

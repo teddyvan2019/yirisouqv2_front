@@ -16,6 +16,14 @@
         <app-country-select inputId="store-country" [(value)]="form.country"></app-country-select>
       </div>
       <div>
+        <label for="store-city" class="font-bold text-slate-700 block mb-1">Ville</label>
+        <input id="store-city" name="city" [(ngModel)]="form.city" maxlength="100" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+      </div>
+      <div class="sm:col-span-2">
+        <label for="store-address" class="font-bold text-slate-700 block mb-1">Adresse de ramassage</label>
+        <input id="store-address" name="address" [(ngModel)]="form.address" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+      </div>
+      <div>
         <label for="store-phone" class="font-bold text-slate-700 block mb-1">Téléphone</label>
         <app-phone-input inputId="store-phone" [(value)]="form.phone" [country]="form.country"></app-phone-input>
       </div>

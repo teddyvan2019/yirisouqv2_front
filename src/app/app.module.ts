@@ -32,6 +32,7 @@ import { VendorStoreComponent } from './pages/vendor/vendor-store.component';
 import { CourierComponent } from './pages/courier/courier.component';
 import { AuthComponent } from './pages/auth/auth.component';
 import { OrdersComponent } from './pages/orders/orders.component';
+import { AccountDeletionComponent } from './pages/account-deletion/account-deletion.component';
 import { CountrySelectComponent } from './components/country-select/country-select.component';
 import { PhoneInputComponent } from './components/phone-input/phone-input.component';
 import { LocationPickerComponent } from './components/location-picker/location-picker.component';
@@ -66,6 +67,7 @@ import { AppErrorHandler } from './services/notice.service';
     CourierComponent,
     AuthComponent,
     OrdersComponent,
+    AccountDeletionComponent,
     PagerComponent,
     CountrySelectComponent,
     PhoneInputComponent,
