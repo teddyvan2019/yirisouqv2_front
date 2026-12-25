@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { ApiService } from '../../../services/api.service';
+import { ProductDetails, cleanDetails, detailsError, detailsOf } from '../../../components/product-details-fields/product-details';
 import { Category, Product, ProductTier } from '../../../models/ecommerce.models';
 
 @Component({
@@ -11,7 +12,7 @@ export class AdminProductFormComponent implements OnInit {
   @Output() saved = new EventEmitter<Product>();
   @Output() closed = new EventEmitter<void>();
 
-  form!: Pick<Product, 'name' | 'description' | 'base_price' | 'moq' | 'stock' | 'unit' | 'weight_kg' | 'images'> & { category_id: number | null; tiers: ProductTier[] };
+  form!: Pick<Product, 'name' | 'description' | 'base_price' | 'moq' | 'stock' | 'unit' | 'weight_kg' | 'images'> & ProductDetails & { category_id: number | null; tiers: ProductTier[] };
   categories: Category[] = [];
   isSaving = false;
   error = '';
@@ -29,6 +30,7 @@ export class AdminProductFormComponent implements OnInit {
       stock: p.stock,
       unit: p.unit,
       weight_kg: p.weight_kg ?? null,
+      ...detailsOf(p),
       images: [...(p.images || [])],
       tiers: (p.tiers || []).map(t => ({ min_quantity: t.min_quantity, max_quantity: t.max_quantity, unit_price: Number(t.unit_price) })),
     };
@@ -43,10 +45,11 @@ export class AdminProductFormComponent implements OnInit {
   }
 
   save(): void {
+    this.error = detailsError(this.form);
+    if (this.error) return;
     this.isSaving = true;
-    this.error = '';
     const { stock, ...rest } = this.form;
-    const payload: Record<string, unknown> = { ...rest, images: this.form.images.filter(Boolean) };
+    const payload: Record<string, unknown> = { ...rest, ...cleanDetails(this.form), images: this.form.images.filter(Boolean) };
     // Le stock bouge avec les commandes : ne l'envoyer que s'il a été modifié ici
     if (stock !== this.product.stock) {
       payload['stock'] = stock;

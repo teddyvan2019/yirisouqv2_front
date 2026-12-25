@@ -186,6 +186,12 @@ export interface ProductTier {
   unit_price: number;
 }
 
+/** Caractéristique libre d'un produit : « Couleur », « Bleu ». */
+export interface ProductSpec {
+  name: string;
+  value: string;
+}
+
 export interface Product {
   id: number;
   store_id: number;
@@ -199,6 +205,11 @@ export interface Product {
   unit: string;
   /** Par unité de vente. */
   weight_kg?: number | null;
+  /** Dimensions emballées : les trois ou aucune. */
+  length_cm?: number | null;
+  width_cm?: number | null;
+  height_cm?: number | null;
+  specs?: ProductSpec[] | null;
   images: string[];
   is_featured: boolean;
   is_trade_assurance: boolean;
