@@ -1,0 +1,53 @@
+<div class="space-y-4">
+  <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrer les courses">
+    <button *ngFor="let v of views" type="button" (click)="show(v.id)" [attr.aria-pressed]="view === v.id"
+      [ngClass]="view === v.id ? 'bg-alibaba-dark text-white border-alibaba-dark' : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-50'"
+      class="text-sm font-semibold px-4 py-2 rounded-full border">{{ v.label }}</button>
+  </div>
+
+  <p *ngIf="approved && couriersLoaded && !couriers.length" class="bg-amber-50 text-amber-900 text-sm p-4 rounded-xl border border-amber-200">
+    Il faut au moins un livreur actif, avec une pièce d'identité valable, pour prendre une course.
+    <button type="button" (click)="addCourier.emit()" class="font-bold underline">Gérer les livreurs</button>
+  </p>
+  <p *ngIf="message" role="status" class="bg-emerald-50 text-emerald-900 text-sm font-bold p-3 rounded-lg border border-emerald-200">{{ message }}</p>
+  <p *ngIf="error" role="alert" class="bg-red-50 text-red-800 text-sm font-bold p-3 rounded-lg border border-red-200">{{ error }}</p>
+
+  <div *ngIf="!deliveries && !error" class="skeleton h-32" role="status" aria-label="Chargement"></div>
+  <div *ngIf="deliveries?.length === 0" class="bg-white rounded-xl p-12 text-center border border-slate-200 text-sm text-slate-700">
+    <app-icon name="bike" class="text-3xl text-slate-500"></app-icon><p class="mt-2">{{ empty }}</p>
+  </div>
+
+  <article *ngFor="let d of deliveries" class="bg-white rounded-xl border border-slate-200 p-5 flex flex-col lg:flex-row lg:items-start justify-between gap-4 text-sm">
+    <div class="space-y-2 min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <a [routerLink]="['/track', d.tracking_code]" class="font-mono font-bold text-slate-900 underline">{{ d.tracking_code }}</a>
+        <span *ngIf="view !== 'available'" class="text-xs font-bold px-2.5 py-0.5 rounded-full" [ngClass]="{
+          'bg-blue-100 text-blue-800': d.status === 'ASSIGNED', 'bg-amber-100 text-amber-900': d.status === 'IN_TRANSIT' || d.status === 'PICKED_UP',
+          'bg-emerald-100 text-emerald-800': d.status === 'DELIVERED', 'bg-red-100 text-red-800': d.status === 'FAILED' }">{{ d.status | label:'delivery' }}</span>
+        <span *ngIf="view === 'available' && agencyId && d.delivery_agency_id === agencyId" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Vous êtes choisi par le client</span>
+        <span *ngIf="d.order?.dispute as dispute" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-800">Litige {{ dispute.dispute_code }} {{ dispute.status | label:'dispute' }}</span>
+      </div>
+      <p *ngIf="d.fee_amount; else free" class="font-bold text-slate-900">{{ currency.formatIn(d.fee_amount, d.fee_currency || '') }}<span *ngIf="d.fee_commission" class="font-normal text-slate-600">, dont {{ currency.formatIn(d.fee_commission, d.fee_currency || '') }} de commission</span></p>
+      <ng-template #free><p class="text-slate-600">Sans frais de livraison payés par le client</p></ng-template>
+      <p><span class="text-slate-600">Récupérer chez</span> <strong class="text-slate-900"> {{ view === 'available' || !d.order?.store?.address ? d.pickup_address : d.order?.store?.name + ', ' + d.order?.store?.address }}</strong></p>
+      <p><span class="text-slate-600">Livrer à</span> <strong class="text-slate-900"> {{ d.dropoff_address }}</strong></p>
+      <p class="text-slate-600">Poids : <strong class="text-slate-900">{{ d.weight_kg ? (d.weight_kg | number:'1.0-3') + ' kg' : 'non indiqué par la boutique' }}</strong></p>
+      <p *ngIf="d.order?.shipping_name" class="text-slate-600">Destinataire : {{ d.order?.shipping_name }}, {{ d.order?.shipping_phone }}</p>
+      <p *ngIf="d.courier" class="text-slate-600">Livreur : <strong class="text-slate-900">{{ d.courier.name }}</strong> {{ d.courier.phone }}</p>
+      <p *ngIf="d.status === 'FAILED' && d.logs?.length" class="text-red-800">{{ d.logs![d.logs!.length - 1].location_note }}</p>
+      <p *ngIf="d.proof_of_delivery_note" class="text-emerald-800">Remise : {{ d.proof_of_delivery_note }}</p>
+    </div>
+
+    <form *ngIf="canAssign(d) && others(d).length" (ngSubmit)="assign(d)" class="flex flex-col gap-2 lg:w-64 flex-shrink-0">
+      <label [for]="'courier' + d.id" class="text-xs font-bold text-slate-700">{{ view === 'available' ? 'Confier à' : 'Changer de livreur' }}</label>
+      <select [id]="'courier' + d.id" [name]="'courier' + d.id" [(ngModel)]="chosen[d.id]" class="w-full border border-slate-300 rounded-lg px-3 py-2 bg-white">
+        <option [ngValue]="undefined" disabled>Choisir un livreur</option>
+        <option *ngFor="let c of others(d)" [ngValue]="c.id">{{ c.name }}</option>
+      </select>
+      <button type="submit" [disabled]="!chosen[d.id] || busy !== undefined" [ngClass]="view === 'available' ? 'bg-alibaba-action hover:bg-alibaba-press text-white' : 'border border-slate-300 bg-white hover:bg-slate-50 text-slate-900'"
+        class="font-bold px-4 py-2.5 rounded-lg disabled:opacity-50">{{ view === 'available' ? 'Prendre la course' : 'Réattribuer' }}</button>
+    </form>
+  </article>
+
+  <app-pager [page]="page" [lastPage]="lastPage" (pageChange)="load($event)"></app-pager>
+</div>

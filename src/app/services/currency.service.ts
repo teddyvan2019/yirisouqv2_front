@@ -38,6 +38,10 @@ export class CurrencyService {
 
   public readonly codes = Object.keys(this.rates) as CurrencyCode[];
 
+  public symbol(currency: string): string {
+    return this.rates[currency as CurrencyCode]?.symbol || currency;
+  }
+
   public decimals(currency: CurrencyCode): number {
     return this.rates[currency].decimals;
   }

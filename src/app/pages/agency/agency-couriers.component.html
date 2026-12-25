@@ -1,0 +1,78 @@
+<ng-container *ngIf="selected === undefined">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <h2 class="text-lg font-bold text-slate-900">Livreurs</h2>
+    <button *ngIf="approved" type="button" (click)="edit(null)" class="bg-alibaba-action hover:bg-alibaba-press text-white text-sm font-bold px-5 py-2.5 rounded-lg">Inscrire un livreur</button>
+  </div>
+  <p *ngIf="error" role="alert" class="bg-red-50 text-red-800 text-sm font-bold p-3 rounded-lg border border-red-200">{{ error }} <button type="button" (click)="load()" class="underline">Réessayer</button></p>
+  <div *ngIf="!couriers && !error" class="skeleton h-32" role="status" aria-label="Chargement"></div>
+  <div *ngIf="couriers?.length === 0" class="bg-white rounded-xl p-12 text-center border border-slate-200 text-sm text-slate-700">
+    <app-icon name="people" class="text-3xl text-slate-500"></app-icon>
+    <p class="mt-2">Aucun livreur pour le moment. Inscrivez votre premier livreur et ajoutez ses pièces.</p>
+  </div>
+  <ul *ngIf="couriers?.length" class="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
+    <li *ngFor="let c of couriers" class="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+      <div class="min-w-0">
+        <div class="font-bold text-slate-900">{{ c.name }}
+          <span class="ml-1 text-xs font-bold px-2 py-0.5 rounded-full" [ngClass]="{
+            'bg-emerald-100 text-emerald-800': c.status === 'ACTIVE', 'bg-amber-100 text-amber-900': c.status === 'PENDING',
+            'bg-slate-100 text-slate-700': c.status === 'SUSPENDED', 'bg-red-100 text-red-800': c.status === 'BLOCKED' }">{{ c.status | label:'courier' }}</span>
+        </div>
+        <div class="text-slate-600">{{ c.phone }}<ng-container *ngIf="c.vehicle_type">, {{ c.vehicle_type | label:'vehicle' }} {{ c.vehicle_plate }}</ng-container></div>
+        <div *ngIf="c.status === 'ACTIVE' && idNotice(c) as notice" class="text-xs font-bold" [ngClass]="c.id_days_left! < 0 ? 'text-red-800' : 'text-amber-800'">{{ notice }}</div>
+        <div *ngIf="c.status !== 'ACTIVE' && c.missing.length" class="text-xs text-amber-800">Il manque : {{ c.missing.join(', ') }}</div>
+      </div>
+      <button type="button" (click)="edit(c)" [attr.aria-label]="'Ouvrir le dossier de ' + c.name" class="text-xs font-bold px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Ouvrir le dossier</button>
+    </li>
+  </ul>
+</ng-container>
+
+<form *ngIf="selected !== undefined" (ngSubmit)="save()" class="space-y-6 max-w-3xl">
+  <button type="button" (click)="back()" class="text-sm font-bold text-slate-700 underline"><app-icon name="back"></app-icon> Tous les livreurs</button>
+  <h2 class="text-lg font-bold text-slate-900">{{ selected ? selected.name : 'Nouveau livreur' }}
+    <span *ngIf="selected" class="text-sm font-semibold text-slate-600">: {{ selected.status | label:'courier' }}</span></h2>
+  <p *ngIf="selected?.status === 'BLOCKED'" class="bg-red-50 text-red-800 text-sm font-bold p-3 rounded-lg border border-red-200">YiriSouq a bloqué ce livreur. Contactez le support.</p>
+
+  <p *ngIf="selected?.status === 'ACTIVE' && idNotice(selected!) as notice" class="bg-amber-50 text-amber-900 text-sm p-3 rounded-lg border border-amber-200">{{ notice }} Pour la renouveler : suspendez le livreur, mettez à jour sa pièce, puis réactivez-le.</p>
+
+  <fieldset [disabled]="!editable" class="bg-white rounded-xl border border-slate-200 p-5 grid sm:grid-cols-2 gap-4">
+    <legend class="sr-only">Informations du livreur</legend>
+    <div><label for="cName" class="block text-xs font-bold text-slate-700 mb-1">Nom complet, comme sur la pièce d'identité *</label><input id="cName" name="name" [(ngModel)]="form.name" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
+    <div><label for="cPhone" class="block text-xs font-bold text-slate-700 mb-1">Téléphone *</label><app-phone-input class="block text-sm" inputId="cPhone" [(value)]="form.phone"></app-phone-input></div>
+    <div class="sm:col-span-2"><label for="cEmail" class="block text-xs font-bold text-slate-700 mb-1">E-mail *</label><input id="cEmail" name="email" type="email" [(ngModel)]="form.email" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+      <p class="text-xs text-slate-600 mt-1">Le livreur y reçoit le lien pour choisir son mot de passe, une fois activé.<ng-container *ngIf="selected"> Si vous changez l'adresse, l'ancienne perd tout accès et une nouvelle invitation part à l'activation.</ng-container></p></div>
+    <ng-container *ngIf="selected">
+      <div><label for="cBirth" class="block text-xs font-bold text-slate-700 mb-1">Date de naissance *</label><input id="cBirth" name="birth" type="date" [(ngModel)]="form.birth_date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
+      <div><label for="cAddress" class="block text-xs font-bold text-slate-700 mb-1">Adresse *</label><input id="cAddress" name="address" [(ngModel)]="form.address" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
+      <div><label for="cIdType" class="block text-xs font-bold text-slate-700 mb-1">Pièce d'identité *</label>
+        <select id="cIdType" name="idType" [(ngModel)]="form.id_type" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"><option value="" disabled>Choisir</option><option *ngFor="let t of idTypes" [value]="t">{{ t | label:'idType' }}</option></select></div>
+      <div><label for="cIdNumber" class="block text-xs font-bold text-slate-700 mb-1">Numéro de la pièce *</label><input id="cIdNumber" name="idNumber" [(ngModel)]="form.id_number" maxlength="100" autocomplete="off" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
+      <div><label for="cIdExpires" class="block text-xs font-bold text-slate-700 mb-1">Expire le *</label><input id="cIdExpires" name="idExpires" type="date" [(ngModel)]="form.id_expires_at" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
+      <div><label for="cVehicle" class="block text-xs font-bold text-slate-700 mb-1">Moyen de transport *</label>
+        <select id="cVehicle" name="vehicle" [(ngModel)]="form.vehicle_type" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"><option value="" disabled>Choisir</option><option *ngFor="let v of vehicles" [value]="v">{{ v | label:'vehicle' }}</option></select></div>
+      <div *ngIf="motorised"><label for="cPlate" class="block text-xs font-bold text-slate-700 mb-1">Immatriculation *</label><input id="cPlate" name="plate" [(ngModel)]="form.vehicle_plate" maxlength="50" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
+    </ng-container>
+  </fieldset>
+
+  <section *ngIf="selected" class="bg-white rounded-xl border border-slate-200 p-5">
+    <h3 class="text-sm font-bold text-slate-900">Pièces du livreur</h3>
+    <p *ngIf="editable" class="text-xs text-slate-600">Photo ou PDF, 5 Mo maximum. Enregistrez le moyen de transport pour voir si le permis est demandé.</p>
+    <app-kyc-documents [documents]="selected.documents" [required]="selected.required_documents" [uploadUrl]="editable ? 'agency/couriers/' + selected.id + '/documents' : ''" (uploaded)="refreshDocuments()"></app-kyc-documents>
+  </section>
+
+  <label *ngIf="selected && editable && approved" class="flex items-start gap-3 bg-white rounded-xl border border-slate-200 p-5 text-sm text-slate-800">
+    <input type="checkbox" name="certified" [(ngModel)]="certified" class="mt-1 w-4 h-4 flex-shrink-0" />
+    <span>L'agence certifie avoir vu l'original de ces pièces et vérifié l'identité du livreur. Elle répond des colis qui lui sont confiés.</span>
+  </label>
+
+  <p *ngIf="error" role="alert" class="bg-red-50 text-red-800 text-sm font-bold p-3 rounded-lg border border-red-200">{{ error }}</p>
+  <p *ngIf="message" role="status" class="bg-emerald-50 text-emerald-900 text-sm font-bold p-3 rounded-lg border border-emerald-200">{{ message }}</p>
+
+  <div class="flex flex-wrap gap-3">
+    <button *ngIf="selected && editable && approved" type="button" (click)="save(true)" [disabled]="busy || !certified" class="bg-alibaba-action hover:bg-alibaba-press text-white text-sm font-bold px-5 py-2.5 rounded-lg disabled:opacity-50">Activer le livreur</button>
+    <button *ngIf="editable" type="submit" [disabled]="busy" [ngClass]="selected ? 'border border-slate-300 bg-white hover:bg-slate-50 text-slate-900' : 'bg-alibaba-action hover:bg-alibaba-press text-white'" class="text-sm font-bold px-5 py-2.5 rounded-lg disabled:opacity-50">{{ selected ? 'Enregistrer' : 'Continuer' }}</button>
+    <ng-container *ngIf="selected?.status === 'ACTIVE'">
+      <button type="button" (click)="act('invite')" [disabled]="busy" class="border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-bold px-5 py-2.5 rounded-lg disabled:opacity-50">Renvoyer l'invitation</button>
+      <button type="button" (click)="suspend()" [disabled]="busy" class="border border-red-200 bg-red-50 text-red-700 text-sm font-bold px-5 py-2.5 rounded-lg disabled:opacity-50">Suspendre</button>
+    </ng-container>
+  </div>
+</form>

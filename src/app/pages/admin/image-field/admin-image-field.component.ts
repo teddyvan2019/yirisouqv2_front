@@ -10,9 +10,9 @@ import { ApiService } from '../../../services/api.service';
       <div class="flex-1 min-w-0 space-y-1.5">
         <input type="url" [ngModel]="value" (ngModelChange)="valueChange.emit($event)" [attr.aria-label]="label"
           placeholder="https://... ou choisissez un fichier"
-          class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono text-[11px]" />
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono text-xs" />
         <div class="flex items-center gap-3">
-          <label class="font-bold text-alibaba-orange hover:underline cursor-pointer focus-within:underline">
+          <label class="font-bold text-alibaba-action hover:underline cursor-pointer focus-within:underline">
             {{ isUploading ? 'Envoi en cours...' : 'Choisir un fichier' }}
             <input type="file" accept="image/jpeg,image/png,image/webp" (change)="upload($event)" [disabled]="isUploading" class="sr-only" />
           </label>

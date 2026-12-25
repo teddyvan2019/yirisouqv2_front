@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { ApiService } from '../../services/api.service';
 import { CurrencyService } from '../../services/currency.service';
 import { Delivery } from '../../models/ecommerce.models';
+import { IconName } from '../../components/icon/icons';
 
 @Component({
   selector: 'app-tracking',
@@ -10,6 +11,12 @@ import { Delivery } from '../../models/ecommerce.models';
   styleUrls: ['./tracking.component.css']
 })
 export class TrackingComponent implements OnInit {
+  readonly steps: { status: string; label: string; icon: IconName }[] = [
+    { status: 'ASSIGNED', label: 'Livreur désigné', icon: 'person' },
+    { status: 'PICKED_UP', label: 'Colis récupéré', icon: 'box' },
+    { status: 'IN_TRANSIT', label: 'En route', icon: 'bike' },
+    { status: 'DELIVERED', label: 'Livré', icon: 'check' }
+  ];
   trackingCode = '';
   searchCode = '';
   delivery?: Delivery;
@@ -51,6 +58,11 @@ export class TrackingComponent implements OnInit {
         this.isLoading = false;
       }
     });
+  }
+
+  /** Les notes automatiques du serveur sont en anglais et répètent le titre. */
+  note(text?: string): string {
+    return /^(Order |Courier |Shipment |Package |Delivery |Mission |Merchant |Payment |Assigned )/.test(text || '') ? '' : text || '';
   }
 
   onSearch(): void {

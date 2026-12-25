@@ -1,158 +1,93 @@
-<div class="max-w-7xl mx-auto px-4 py-4 space-y-8">
+<div class="max-w-7xl mx-auto px-4 py-4 space-y-10">
 
-  <!-- Alibaba Hero Section with 3 Columns -->
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-    <!-- Left: Category Explorer Sidebar -->
-    <div class="lg:col-span-3 bg-white rounded-xl shadow-card border border-slate-200/80 p-3 hidden lg:block">
-      <div class="text-xs font-bold text-slate-900 uppercase tracking-wider px-3 py-2 flex items-center gap-2 border-b border-slate-100">
-        <svg class="w-4 h-4 text-alibaba-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path></svg>
-        <span>{{ content.get('sidebar_title') }}</span>
-      </div>
-      <div class="mt-2 space-y-1">
-        <button 
-          (click)="filterByCategory('')"
-          [class.bg-amber-50]="selectedCategorySlug === ''"
-          [class.text-alibaba-orange]="selectedCategorySlug === ''"
-          class="w-full text-left px-3 py-2 text-xs font-semibold rounded-lg hover:bg-slate-50 flex items-center justify-between transition">
-          <span>Tous les Produits</span>
-          <span class="text-[10px] text-slate-400">Total</span>
+    <!-- Catégories -->
+    <nav class="lg:col-span-3 bg-white rounded-xl border border-slate-200 p-2 hidden lg:block text-sm" aria-label="Rayons">
+      <h2 class="font-semibold text-slate-900 px-3 pt-2 pb-2">{{ content.heading('sidebar_title') }}</h2>
+      <button type="button" (click)="filterByCategory('')" [attr.aria-current]="selectedCategorySlug === ''" class="rayon">Tous les produits</button>
+      <ng-container *ngFor="let cat of categoryService.categories">
+        <button type="button" (click)="filterByCategory(cat.slug)" [attr.aria-current]="selectedCategorySlug === cat.slug" class="rayon">
+          <span class="truncate">{{ cat.name }}</span><span class="text-xs text-slate-500">{{ cat.products_count }}</span>
         </button>
-        <ng-container *ngFor="let cat of categoryService.categories">
-        <button 
-          (click)="filterByCategory(cat.slug)"
-          [class.bg-amber-50]="selectedCategorySlug === cat.slug"
-          [class.text-alibaba-orange]="selectedCategorySlug === cat.slug"
-          class="w-full text-left px-3 py-2 text-xs font-medium rounded-lg hover:bg-slate-50 flex items-center justify-between transition">
-          <span class="truncate">{{ cat.name }}</span>
-          <span class="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">{{ cat.products_count }}</span>
+        <button type="button" *ngFor="let child of cat.children" (click)="filterByCategory(child.slug)" [attr.aria-current]="selectedCategorySlug === child.slug" class="rayon pl-7">
+          <span class="truncate">{{ child.name }}</span><span class="text-xs text-slate-500">{{ child.products_count }}</span>
         </button>
-        <button *ngFor="let child of cat.children" (click)="filterByCategory(child.slug)"
-          [class.bg-amber-50]="selectedCategorySlug === child.slug"
-          [class.text-alibaba-orange]="selectedCategorySlug === child.slug"
-          class="w-full text-left pl-7 pr-3 py-1.5 text-xs rounded-lg hover:bg-slate-50 flex items-center justify-between transition">
-          <span class="truncate">{{ child.name }}</span>
-          <span class="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">{{ child.products_count }}</span>
-        </button>
-        </ng-container>
+      </ng-container>
+      <div *ngIf="content.get('sidebar_box_title') || content.get('sidebar_box_text')" class="m-1 mt-3 bg-amber-50 rounded-lg p-3 text-xs text-amber-900">
+        <p class="font-semibold">{{ content.heading('sidebar_box_title') }}</p>
+        <p>{{ content.get('sidebar_box_text') }}</p>
       </div>
+    </nav>
 
-      <div *ngIf="content.get('sidebar_box_title') || content.get('sidebar_box_text')" class="mt-4 pt-3 border-t border-slate-100">
-        <div class="bg-amber-50/70 border border-amber-200/60 rounded-lg p-2.5 text-[11px] text-amber-900">
-          <div class="font-bold flex items-center gap-1 mb-0.5">
-            {{ content.get('sidebar_box_title') }}
-          </div>
-          <div>{{ content.get('sidebar_box_text') }}</div>
+    <!-- Bannière -->
+    <section class="lg:col-span-6 bg-alibaba-dark text-white rounded-xl p-6 sm:p-8 flex flex-col justify-center gap-6 relative overflow-hidden min-h-[20rem]">
+      <img *ngIf="content.get('hero_image') as image" [src]="image" alt="" class="absolute inset-0 w-full h-full object-cover opacity-25" />
+      <div *ngIf="!content.ready" class="space-y-4" aria-label="Chargement">
+        <div class="skeleton !bg-alibaba-navy h-10 w-4/5"></div><div class="skeleton !bg-alibaba-navy h-10 w-3/5"></div><div class="skeleton !bg-alibaba-navy h-16"></div>
+      </div>
+      <ng-container *ngIf="content.ready">
+        <div class="relative">
+          <h1 class="text-3xl sm:text-4xl font-bold leading-tight mb-4">
+            {{ content.heading('hero_title') }} <span class="text-amber-400">{{ content.get('hero_title_highlight') }}</span>
+          </h1>
+          <p class="text-slate-200 max-w-lg leading-relaxed">{{ content.get('hero_text') }}</p>
         </div>
-      </div>
-    </div>
-
-    <!-- Center: Main Trade Banner -->
-    <div class="lg:col-span-6 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 text-white rounded-xl shadow-elevated p-8 flex flex-col justify-between relative overflow-hidden">
-      <img *ngIf="content.get('hero_image') as image" [src]="image" alt="" class="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none" />
-      <!-- Decorative background elements -->
-      <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-alibaba-orange/20 rounded-full blur-3xl pointer-events-none"></div>
-      <div class="absolute right-8 top-8 opacity-20 pointer-events-none">
-        <svg class="w-48 h-48 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M21 16.5c0 .38-.21.71-.53.88l-7.9 4.44c-.16.12-.36.18-.57.18s-.41-.06-.57-.18l-7.9-4.44A.991.991 0 013 16.5v-9c0-.38.21-.71.53-.88l7.9-4.44c.16-.12.36-.18.57-.18s.41.06.57.18l7.9 4.44c.32.17.53.5.53.88v9zM12 4.15L6.04 7.5 12 10.85l5.96-3.35L12 4.15z"/></svg>
-      </div>
-
-      <div class="relative z-10">
-        <div *ngIf="content.get('hero_badge')" class="inline-flex items-center gap-2 bg-alibaba-orange/30 border border-alibaba-orange/50 text-amber-300 text-xs font-bold px-3 py-1 rounded-full mb-4">
-          <span>{{ content.get('hero_badge') }}</span>
-        </div>
-        <h1 class="text-3xl md:text-4xl font-black tracking-tight leading-tight mb-3">
-          {{ content.get('hero_title') }} <span class="text-amber-400">{{ content.get('hero_title_highlight') }}</span>
-        </h1>
-        <p class="text-slate-300 text-sm max-w-lg mb-6 leading-relaxed">
-          {{ content.get('hero_text') }}
-        </p>
-      </div>
-
-      <div class="relative z-10 flex flex-wrap items-center gap-3">
-        <a *ngIf="content.get('hero_button_primary')" routerLink="/" [queryParams]="{featured: true}" fragment="catalogue" class="bg-alibaba-orange hover:bg-alibaba-hover text-white text-xs font-bold px-5 py-3 rounded-lg shadow-md transition flex items-center gap-2">
-          <span>{{ content.get('hero_button_primary') }}</span>
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
-        </a>
-        <a *ngIf="content.get('hero_button_secondary')" routerLink="/track" class="bg-slate-800/80 hover:bg-slate-800 text-white text-xs font-bold px-5 py-3 rounded-lg border border-slate-700 transition">
-          {{ content.get('hero_button_secondary') }}
-        </a>
-      </div>
-    </div>
-
-    <!-- Right: Quick Sourcing & Buyer Protection Card -->
-    <div class="lg:col-span-3 space-y-4">
-      <!-- Sourcing RFQ Card -->
-      <div class="bg-white rounded-xl shadow-card border border-slate-200/80 p-4">
-        <div class="flex items-center justify-between mb-3">
-          <span class="text-xs font-bold text-slate-900 uppercase tracking-wider">{{ content.get('quote_title') }}</span>
-          <span *ngIf="content.get('quote_badge')" class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">{{ content.get('quote_badge') }}</span>
-        </div>
-        <p class="text-xs text-slate-500 mb-3">
-          {{ content.get('quote_text') }}
-        </p>
-        <div class="space-y-2">
-          <div *ngFor="let point of content.lines('quote_points')" class="text-[11px] text-slate-600 flex items-center gap-1.5">
-            <span class="text-emerald-500 font-bold">✓</span> {{ point }}
-          </div>
-        </div>
-        <div class="mt-4 pt-3 border-t border-slate-100">
-          <a *ngIf="content.get('quote_button')" routerLink="/" [queryParams]="{devis: 1}" fragment="catalogue" class="w-full block text-center bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2 rounded-lg transition">
-            {{ content.get('quote_button') }}
+        <div class="relative flex flex-wrap items-center gap-3 text-sm font-semibold">
+          <a *ngIf="content.get('hero_button_primary')" routerLink="/" [queryParams]="{featured: true}" fragment="catalogue" class="bg-alibaba-action hover:bg-alibaba-press text-white px-5 py-3 rounded-lg transition flex items-center gap-2">
+            {{ content.get('hero_button_primary') }}<app-icon name="next"></app-icon>
+          </a>
+          <a *ngIf="content.get('hero_button_secondary')" routerLink="/track" class="text-white px-5 py-3 rounded-lg border border-white/40 hover:bg-alibaba-navy transition">
+            {{ content.get('hero_button_secondary') }}
           </a>
         </div>
-      </div>
+        <p *ngIf="content.get('hero_badge')" class="relative text-xs text-slate-300 flex items-center gap-2"><app-icon name="globe"></app-icon>{{ content.heading('hero_badge') }}</p>
+      </ng-container>
+    </section>
 
-      <!-- Payment Support Banner -->
-      <div class="bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl p-4 text-white shadow-card">
-        <div class="flex items-center justify-between mb-2">
-          <h4 class="font-extrabold text-sm">{{ content.get('payment_title') }}</h4>
-          <span *ngIf="content.get('payment_badge')" class="text-[10px] bg-white/20 font-bold px-2 py-0.5 rounded">{{ content.get('payment_badge') }}</span>
-        </div>
-        <p class="text-xs text-amber-50 leading-relaxed mb-3">
-          {{ content.get('payment_text') }}
-        </p>
-      </div>
-    </div>
+    <!-- Devis et paiement -->
+    <aside class="lg:col-span-3 bg-white rounded-xl border border-slate-200 p-5 flex flex-col gap-5">
+      <div *ngIf="!content.ready" class="space-y-3"><div class="skeleton h-5 w-2/3"></div><div class="skeleton h-12"></div><div class="skeleton h-10"></div></div>
+      <section *ngIf="content.get('quote_title')">
+        <h2 class="font-semibold text-slate-900">{{ content.heading('quote_title') }}</h2>
+        <p class="text-xs text-slate-600 mt-1">{{ content.get('quote_text') }}</p>
+        <ul class="my-3 space-y-1.5 text-xs text-slate-700">
+          <li *ngFor="let point of content.lines('quote_points')" class="flex items-center gap-2"><app-icon name="check" class="text-emerald-700"></app-icon>{{ point }}</li>
+        </ul>
+        <a *ngIf="content.get('quote_button')" routerLink="/" [queryParams]="{devis: 1}" fragment="catalogue" class="block text-center bg-alibaba-dark hover:bg-alibaba-navy text-white text-sm font-semibold py-2.5 rounded-lg transition">
+          {{ content.get('quote_button') }}
+        </a>
+      </section>
+      <section *ngIf="content.get('payment_title')" class="border-t border-slate-200 pt-5">
+        <h2 class="font-semibold text-slate-900 flex items-center gap-2"><app-icon name="card" class="text-alibaba-action"></app-icon>{{ content.heading('payment_title') }}</h2>
+        <p class="text-xs text-slate-600 mt-1">{{ content.get('payment_text') }}</p>
+      </section>
+    </aside>
   </div>
 
-  <!-- Top Verified Suppliers (Boutiques Multi-Vendeurs) -->
-  <div id="boutiques" class="bg-white rounded-xl shadow-card border border-slate-200/80 p-6">
-    <div class="flex items-center justify-between mb-4">
-      <div>
-        <h2 class="text-lg font-black text-slate-900 flex items-center gap-2">
-          <span>{{ content.get('stores_title') }}</span>
-          <span *ngIf="content.get('stores_badge')" class="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 font-bold px-2 py-0.5 rounded-full">
-            {{ content.get('stores_badge') }}
-          </span>
-        </h2>
-        <p class="text-xs text-slate-500">{{ content.get('stores_text') }}</p>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <a *ngFor="let store of stores" routerLink="/" [queryParams]="{store: store.id}" fragment="catalogue" class="border border-slate-200 rounded-xl p-4 hover:border-alibaba-orange hover:shadow-md transition bg-gradient-to-br from-white to-slate-50 flex items-center gap-4">
-        <img [src]="store.logo || 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=120'" class="w-16 h-16 rounded-lg object-cover border border-slate-200 flex-shrink-0" alt="Logo" />
+  <!-- Boutiques -->
+  <section id="boutiques" *ngIf="stores.length" class="scroll-mt-40">
+    <h2 class="text-xl font-bold text-slate-900">{{ content.heading('stores_title') }}</h2>
+    <p class="text-sm text-slate-600 mt-0.5">{{ content.get('stores_text') }}</p>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+      <a *ngFor="let store of stores" routerLink="/" [queryParams]="{store: store.id}" fragment="catalogue" class="bg-white border border-slate-200 rounded-xl p-4 hover:border-slate-400 transition flex items-center gap-4 group">
+        <img [src]="store.logo || 'assets/no-image.svg'" class="w-16 h-16 rounded-lg object-cover flex-shrink-0" alt="" />
         <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-2">
-            <h3 class="font-bold text-sm text-slate-900 truncate">{{ store.name }}</h3>
-            <span *ngIf="store.is_verified" class="trade-badge text-[10px] font-bold px-2 py-0.5 rounded flex-shrink-0">
-              ✓ Vérifié Gold
-            </span>
+          <h3 class="font-semibold text-slate-900 leading-snug group-hover:underline underline-offset-4">{{ store.name }}</h3>
+          <p class="text-xs text-slate-600 line-clamp-1 mt-0.5">{{ store.description }}</p>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-slate-700">
+            <span *ngIf="store.is_verified" class="flex items-center gap-1 font-semibold text-emerald-800"><app-icon name="shield"></app-icon>Vérifiée</span>
+            <span class="flex items-center gap-1"><app-icon name="star" class="text-amber-500"></app-icon>{{ store.rating }} / 5</span>
+            <span class="flex items-center gap-1"><app-icon name="pin"></app-icon>{{ store.country }}</span>
+            <span>{{ store.total_sales | number }} ventes</span>
           </div>
-          <p class="text-xs text-slate-500 line-clamp-1 mt-0.5">{{ store.description }}</p>
-          <div class="flex items-center gap-3 mt-2 text-[11px] text-slate-600">
-            <span class="font-semibold text-amber-600">★ {{ store.rating }} / 5.0</span>
-            <span>📍 {{ store.country }}</span>
-            <span class="text-slate-400">|</span>
-            <span class="font-semibold text-emerald-600">{{ store.total_sales }} ventes</span>
-          </div>
-          <span class="inline-block mt-2 text-[11px] font-bold text-alibaba-orange">Voir ses produits →</span>
         </div>
+        <app-icon name="next" class="text-slate-500"></app-icon>
       </a>
     </div>
-  </div>
+  </section>
 
   <!-- Catalog Section: Products with Volume Pricing Tiers -->
-  <div id="catalogue">
+  <section id="catalogue" class="scroll-mt-40">
     <div *ngIf="quoteMode" class="bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs rounded-xl p-4 mb-6">
       <span class="font-bold">Demande de devis :</span> choisissez le produit concerné, puis indiquez la quantité et le prix souhaités.
     </div>
@@ -160,7 +95,7 @@
     <div *ngIf="selectedCategory as cat" class="bg-white rounded-xl border border-slate-200/80 shadow-card p-4 mb-6 flex items-center gap-4">
       <img *ngIf="cat.image" [src]="cat.image" alt="" class="w-20 h-20 rounded-lg object-cover flex-shrink-0" />
       <div>
-        <h2 class="text-lg font-black text-slate-900">{{ cat.name }}</h2>
+        <h2 class="text-lg font-bold text-slate-900">{{ cat.name }}</h2>
         <p class="text-xs text-slate-600">{{ cat.description }}</p>
       </div>
     </div>
@@ -168,123 +103,76 @@
     <!-- Section Header & Filter Toolbar -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
       <div>
-        <h2 class="text-xl font-black text-slate-900 flex items-center gap-2">
-          <span>{{ catalogTitle }}</span>
-          <span class="text-xs font-semibold text-slate-500">({{ total }} articles)</span>
-        </h2>
-        <p class="text-xs text-slate-500">{{ content.get('catalog_text') }}</p>
-        <button *ngIf="isFiltered" type="button" (click)="filterByCategory('')" class="mt-1 text-xs font-bold text-alibaba-orange underline">Voir tous les produits</button>
+        <h2 class="text-xl font-bold text-slate-900">{{ catalogTitle }} <span class="text-sm font-normal text-slate-600 whitespace-nowrap">{{ total }} article{{ total > 1 ? 's' : '' }}</span></h2>
+        <p class="text-sm text-slate-600 mt-0.5">{{ content.get('catalog_text') }}</p>
+        <button *ngIf="isFiltered" type="button" (click)="filterByCategory('')" class="mt-1 text-xs font-bold text-alibaba-action underline">Voir tous les produits</button>
       </div>
 
       <!-- Sorting & Filter Controls -->
-      <div class="flex items-center gap-2 text-xs">
-        <span class="text-slate-500 font-medium">Trier par:</span>
+      <label class="flex items-center gap-2 text-sm">
+        <span class="text-slate-500 font-medium">Trier par</span>
         <select 
           [(ngModel)]="selectedSort" 
           (change)="loadCatalog()"
-          class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-slate-700 font-medium focus:ring-1 focus:ring-amber-500">
+          class="bg-white border border-slate-300 rounded-lg px-3 h-10 text-slate-800 font-medium">
           <option value="latest">Nouveautés</option>
           <option value="price_asc">Prix croissant</option>
           <option value="price_desc">Prix décroissant</option>
         </select>
+      </label>
+    </div>
+
+    <!-- Chargement -->
+    <div *ngIf="isLoading" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5" role="status" aria-label="Chargement des produits">
+      <div *ngFor="let _ of [1, 2, 3, 4]" class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="skeleton !rounded-none aspect-square"></div>
+        <div class="p-4 space-y-2"><div class="skeleton h-4"></div><div class="skeleton h-4 w-2/3"></div><div class="skeleton h-6 w-1/2"></div></div>
       </div>
     </div>
 
-    <!-- Loading State -->
-    <div *ngIf="isLoading" class="text-center py-16">
-      <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-alibaba-orange border-t-transparent"></div>
-      <p class="text-xs text-slate-500 mt-2 font-medium">Chargement des offres du catalogue...</p>
+    <div *ngIf="!isLoading && loadFailed" role="alert" class="text-center py-14 px-4 bg-white rounded-xl border border-slate-200">
+      <app-icon name="alert" class="text-3xl text-red-700"></app-icon>
+      <p class="font-semibold text-slate-900 mt-2">Le catalogue n'a pas pu être chargé.</p>
+      <button type="button" (click)="loadCatalog(page)" class="mt-4 bg-alibaba-action hover:bg-alibaba-press text-white text-sm font-semibold px-5 py-2.5 rounded-lg">Réessayer</button>
     </div>
 
-    <div *ngIf="!isLoading && loadFailed" class="text-center py-16 bg-white rounded-xl border border-red-200 text-xs text-red-800 font-bold">
-      Le catalogue n'a pas pu être chargé.
-      <button (click)="loadCatalog(page)" class="underline ml-1">Réessayer</button>
+    <div *ngIf="!isLoading && !loadFailed && products.length === 0" class="text-center py-14 px-4 bg-white rounded-xl border border-slate-200">
+      <app-icon name="search" class="text-3xl text-slate-500"></app-icon>
+      <h3 class="font-semibold text-slate-900 mt-2">Aucun produit ne correspond à vos filtres</h3>
+      <p class="text-sm text-slate-600 mt-1">Changez les mots recherchés ou revenez à l'ensemble du catalogue.</p>
+      <button type="button" (click)="filterByCategory('')" class="mt-4 bg-alibaba-action hover:bg-alibaba-press text-white text-sm font-semibold px-5 py-2.5 rounded-lg">Voir tous les produits</button>
     </div>
 
-    <!-- Empty State -->
-    <div *ngIf="!isLoading && !loadFailed && products.length === 0" class="text-center py-16 bg-white rounded-xl border border-slate-200">
-      <div class="text-4xl mb-2">🔍</div>
-      <h3 class="text-sm font-bold text-slate-800">Aucun produit ne correspond à vos filtres</h3>
-      <p class="text-xs text-slate-500 mt-1">Essayez d'ajuster vos critères ou de réinitialiser la catégorie.</p>
-      <button (click)="filterByCategory('')" class="mt-4 bg-alibaba-orange text-white text-xs font-bold px-4 py-2 rounded-lg">
-        Voir tous les produits
-      </button>
-    </div>
-
-    <!-- Product Grid (Alibaba Style) -->
-    <div *ngIf="!isLoading && !loadFailed && products.length > 0" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-      <div 
-        *ngFor="let product of products"
-        [routerLink]="['/product', product.slug]" [queryParams]="quoteMode ? {devis: 1} : {}"
-        class="bg-white rounded-xl shadow-card border border-slate-200/80 hover:border-alibaba-orange hover:shadow-elevated transition flex flex-col justify-between overflow-hidden group cursor-pointer">
-        
-        <div>
-          <!-- Product Image Container -->
-          <div class="relative bg-slate-100 aspect-square overflow-hidden">
-            <img 
-              [src]="product.images && product.images.length > 0 ? product.images[0] : 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800'" 
-              class="w-full h-full object-cover group-hover:scale-105 transition duration-300" 
-              alt="{{ product.name }}" />
-            
-            <!-- Badges -->
-            <div class="absolute top-2 left-2 flex flex-col gap-1">
-              <span *ngIf="product.is_featured" class="bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm">
-                Top Vente
-              </span>
-            </div>
-
-            <!-- MOQ Pill Badge -->
-            <div class="absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur-sm text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
-              MOQ: {{ product.moq }} {{ product.unit }}
-            </div>
-          </div>
-
-          <!-- Product Details -->
-          <div class="p-4">
-            <!-- Boutique info -->
-            <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
-              <span class="truncate font-semibold text-slate-700">{{ product.store?.name }}</span>
-              <span *ngIf="product.store?.is_verified" class="text-amber-500 font-bold" title="Vérifié Gold">★ Verified</span>
-            </div>
-
-            <!-- Product Title -->
-            <h3 class="text-sm font-bold text-slate-900 line-clamp-2 group-hover:text-alibaba-orange transition mb-2 leading-snug">
-              {{ product.name }}
-            </h3>
-
-            <!-- Alibaba Tiered Pricing Highlight -->
-            <div class="bg-amber-50/60 border border-amber-200/60 rounded-lg p-2.5 mb-2">
-              <div class="text-[10px] font-bold text-amber-900 uppercase tracking-wider mb-1 flex items-center justify-between">
-                <span>Prix par Volume</span>
-                <span class="text-emerald-700 font-extrabold">-{{ (1 - (getLowestTierPrice(product) / product.base_price)) * 100 | number:'1.0-0' }}% max</span>
-              </div>
-              <div class="flex items-baseline gap-1.5">
-                <span class="text-base font-black text-alibaba-orange">
-                  {{ currencyService.format(getLowestTierPrice(product)) }}
-                </span>
-                <span class="text-xs text-slate-500 font-medium">/ {{ product.unit }}</span>
-              </div>
-              <div class="text-[10px] text-slate-500">
-                Tarif de base: {{ currencyService.format(product.base_price) }}
-              </div>
-            </div>
-          </div>
+    <div *ngIf="!isLoading && !loadFailed && products.length > 0" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+      <article *ngFor="let product of products" class="relative bg-white rounded-xl border border-slate-200 hover:border-slate-400 transition flex flex-col overflow-hidden group">
+        <div class="relative bg-slate-100 aspect-square overflow-hidden">
+          <img [src]="product.images[0] || 'assets/no-image.svg'" loading="lazy" class="w-full h-full object-cover" alt="" />
+          <span *ngIf="product.is_featured" class="absolute top-2 left-2 bg-alibaba-dark text-white text-xs font-semibold px-2 py-0.5 rounded">Top vente</span>
         </div>
 
-        <!-- Action Bar -->
-        <div class="p-4 pt-0 border-t border-slate-100 flex items-center justify-between gap-2 mt-2">
-          <span class="text-[11px] font-semibold text-slate-500">
-            Stock: {{ product.stock }}
-          </span>
+        <div class="p-3 sm:p-4 flex flex-col flex-1">
+          <p class="text-xs text-slate-600 flex items-center gap-1">
+            <span class="truncate">{{ product.store?.name }}</span>
+            <app-icon *ngIf="product.store?.is_verified" name="shield" class="text-emerald-700" title="Boutique vérifiée"></app-icon>
+          </p>
+          <h3 class="text-sm font-semibold text-slate-900 line-clamp-2 leading-snug mt-1">
+            <!-- Le lien couvre toute la carte et reste atteignable au clavier -->
+            <a [routerLink]="['/product', product.slug]" [queryParams]="quoteMode ? {devis: 1} : {}" class="after:absolute after:inset-0 group-hover:underline underline-offset-4">{{ product.name }}</a>
+          </h3>
 
-          <button 
-            (click)="addToCartQuick(product, $event)"
-            class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1">
-            <span>+ Ajouter</span>
-          </button>
+          <div class="mt-auto pt-3">
+            <p class="tabular-nums"><span class="text-lg font-bold text-alibaba-action">{{ currencyService.format(getLowestTierPrice(product)) }}</span>
+              <span class="text-xs text-slate-600"> / {{ product.unit }}</span></p>
+            <p class="text-xs text-slate-600 tabular-nums" [class.invisible]="getLowestTierPrice(product) >= +product.base_price">Au détail {{ currencyService.format(product.base_price) }}</p>
+            <p class="text-xs text-slate-600 mt-1">Minimum {{ product.moq }}, {{ product.stock | number }} en stock</p>
+            <button type="button" (click)="addToCartQuick(product, $event)" [attr.aria-label]="'Ajouter au panier : ' + product.name"
+              class="relative z-10 mt-3 w-full border border-alibaba-action text-alibaba-action hover:bg-alibaba-action hover:text-white font-semibold text-sm h-10 rounded-lg transition flex items-center justify-center gap-2">
+              <app-icon name="cart"></app-icon>Ajouter
+            </button>
+          </div>
         </div>
-      </div>
+      </article>
     </div>
     <app-pager *ngIf="!isLoading" [page]="page" [lastPage]="lastPage" (pageChange)="loadCatalog($event)"></app-pager>
-  </div>
+  </section>
 </div>

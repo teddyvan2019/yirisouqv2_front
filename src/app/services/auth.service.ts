@@ -58,6 +58,10 @@ export class AuthService {
     return this.currentUser?.role === 'DELIVERY_AGENT';
   }
 
+  public isAgency(): boolean {
+    return this.currentUser?.role === 'DELIVERY_AGENCY';
+  }
+
   public isBuyer(): boolean {
     return this.currentUser?.role === 'BUYER';
   }
@@ -89,6 +93,13 @@ export class AuthService {
   public resetPassword(payload: { token: string; email: string; password: string; password_confirmation: string }): Observable<{ message: string }> {
     // Le serveur ferme toutes les sessions du compte : celle de ce navigateur aussi
     return this.api.post<{ message: string }>('auth/reset-password', payload).pipe(tap(() => this.clearSession()));
+  }
+
+  /** Ferme aussi la session de ce navigateur si c'est celle du compte supprimé. */
+  public deleteAccount(email: string, password: string): Observable<{ message: string }> {
+    return this.api.post<{ message: string }>('auth/delete-account', { email, password }).pipe(tap(() => {
+      if (this.currentUser?.email.toLowerCase() === email.toLowerCase()) this.clearSession();
+    }));
   }
 
   public logout(): void {

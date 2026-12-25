@@ -8,8 +8,10 @@ import { TrackingComponent } from './pages/tracking/tracking.component';
 import { AdminComponent } from './pages/admin/admin.component';
 import { VendorComponent } from './pages/vendor/vendor.component';
 import { CourierComponent } from './pages/courier/courier.component';
+import { AgencyComponent } from './pages/agency/agency.component';
 import { AuthComponent } from './pages/auth/auth.component';
 import { OrdersComponent } from './pages/orders/orders.component';
+import { AccountDeletionComponent } from './pages/account-deletion/account-deletion.component';
 import { authGuard } from './guards/auth.guard';
 
 const routes: Routes = [
@@ -23,8 +25,10 @@ const routes: Routes = [
   { path: 'admin', component: AdminComponent, canActivate: [authGuard], data: { role: 'ADMIN' } },
   { path: 'vendor', component: VendorComponent, canActivate: [authGuard], data: { role: 'VENDOR' } },
   { path: 'courier', component: CourierComponent, canActivate: [authGuard], data: { role: 'DELIVERY_AGENT' } },
+  { path: 'agency', component: AgencyComponent, canActivate: [authGuard], data: { role: 'DELIVERY_AGENCY' } },
   { path: 'auth', component: AuthComponent },
   { path: 'auth/reset', component: AuthComponent },
+  { path: 'compte/suppression', component: AccountDeletionComponent },
   { path: '**', redirectTo: '' }
 ];
 

@@ -25,6 +25,25 @@ export class ImageUploadService {
     }
   }
 
+  /** Pièce justificative : photo réduite comme les autres images, PDF envoyé tel quel. */
+  async uploadDocument(endpoint: string, type: string, file: File): Promise<void> {
+    const pdf = file.type === 'application/pdf';
+    if (!pdf && !this.accept.split(',').includes(file.type)) {
+      throw new Error(`« ${file.name} » : utilisez une image JPEG, PNG, WebP ou un PDF.`);
+    }
+    if (pdf && file.size > 5 * 1024 * 1024) throw new Error(`« ${file.name} » : 5 Mo maximum.`);
+
+    const body = new FormData();
+    body.append('type', type);
+    body.append('file', pdf ? file : await this.shrink(file), pdf ? 'document.pdf' : 'image');
+    try {
+      await firstValueFrom(this.api.upload(endpoint, body));
+    } catch (err: any) {
+      if (err.status === 429) throw new Error('Trop de fichiers envoyés. Patientez une minute.');
+      throw new Error(`« ${file.name} » : ${err.status === 422 && err.error?.message || 'l\'envoi a échoué. Réessayez.'}`);
+    }
+  }
+
   private async shrink(file: File): Promise<Blob> {
     const url = URL.createObjectURL(file);
     try {

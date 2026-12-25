@@ -71,7 +71,7 @@ export class HomeComponent implements OnInit {
     }
     if (this.searchQuery) return `Résultats pour « ${this.searchQuery} »`;
     if (this.featuredOnly) return 'Produits en vedette';
-    return this.content.get('catalog_title');
+    return this.content.heading('catalog_title');
   }
 
   get isFiltered(): boolean {

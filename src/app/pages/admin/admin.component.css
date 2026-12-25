@@ -1,1 +1,7 @@
-/* Admin component CSS */
+.tab { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; padding: 0.75rem; margin-bottom: -1px; border-bottom: 2px solid transparent; color: #475569; white-space: nowrap; }
+.tab:hover { color: #0B1E36; }
+.tab[aria-current] { border-color: #C44D00; color: #0B1E36; }
+.ligne { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.625rem 0; }
+.ligne dt { display: flex; align-items: center; gap: 0.5rem; color: #475569; }
+.ligne dd { font-weight: 600; color: #0f172a; text-align: right; }
+.ligne small { display: block; font-size: 0.8125rem; font-weight: 400; color: #475569; }

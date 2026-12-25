@@ -1,0 +1,47 @@
+<div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+  <header *ngIf="file" class="space-y-1">
+    <h1 class="text-2xl font-bold text-slate-900">{{ file.agency.name }}</h1>
+    <p class="text-sm text-slate-600">Agence de livraison : {{ file.agency.status | label:'agency' }}</p>
+  </header>
+  <button *ngIf="loadFailed" type="button" (click)="load()" class="text-sm font-bold underline">Réessayer</button>
+  <div *ngIf="!file && !loadFailed" class="skeleton h-40" role="status" aria-label="Chargement"></div>
+
+  <ng-container *ngIf="file">
+    <p *ngIf="file.agency.status === 'PENDING'" role="status" class="bg-amber-50 text-amber-900 text-sm p-4 rounded-xl border border-amber-200">Votre dossier est en cours d'examen. Vous pourrez inscrire vos livreurs dès que YiriSouq l'aura validé.</p>
+    <div *ngIf="file.agency.status === 'REJECTED' || file.agency.status === 'SUSPENDED'" role="alert" class="bg-red-50 text-red-800 text-sm p-4 rounded-xl border border-red-200">
+      <strong class="block">{{ file.agency.status === 'REJECTED' ? 'Votre dossier a été refusé. Corrigez-le puis renvoyez-le.' : 'Votre agence est suspendue : terminez les courses en cours, vous ne pouvez pas en prendre de nouvelles.' }}</strong>
+      <span *ngIf="file.agency.review_note" class="whitespace-pre-line">Motif : {{ file.agency.review_note }}</span>
+    </div>
+
+    <ng-container *ngIf="opened; else onlyFile">
+      <dl class="bg-white rounded-xl border border-slate-200 grid grid-cols-2 lg:grid-cols-5 text-sm">
+        <div class="p-4"><dt class="text-slate-600">Courses en cours</dt><dd class="text-2xl font-bold text-slate-900">{{ file.stats.active }}</dd></div>
+        <div class="p-4"><dt class="text-slate-600">Colis livrés</dt><dd class="text-2xl font-bold text-slate-900">{{ file.stats.delivered }}</dd></div>
+        <div class="p-4"><dt class="text-slate-600">Échecs à reprendre</dt><dd class="text-2xl font-bold" [ngClass]="file.stats.failed ? 'text-red-700' : 'text-slate-900'">{{ file.stats.failed }}</dd></div>
+        <div class="p-4"><dt class="text-slate-600">Litiges ouverts</dt><dd class="text-2xl font-bold" [ngClass]="file.stats.open_disputes ? 'text-red-700' : 'text-slate-900'">{{ file.stats.open_disputes }}</dd></div>
+        <div class="p-4"><dt class="text-slate-600">Livreurs actifs</dt><dd class="text-2xl font-bold text-slate-900">{{ file.stats.couriers }}</dd></div>
+      </dl>
+
+      <p *ngIf="!file.stats.rates && file.agency.status === 'APPROVED' && activeTab !== 'rates'" class="bg-amber-50 text-amber-900 text-sm p-4 rounded-xl border border-amber-200">
+        Fixez vos tarifs pour être proposé aux acheteurs et payé pour vos livraisons. <button type="button" (click)="open('rates')" class="font-bold underline">Fixer mes tarifs</button>
+      </p>
+      <p *ngIf="file.stats.ids_to_renew && activeTab !== 'couriers'" class="bg-amber-50 text-amber-900 text-sm p-4 rounded-xl border border-amber-200">
+        Pièces d'identité à renouveler : {{ file.stats.ids_to_renew }}. Un livreur dont la pièce a expiré ne peut plus prendre de course. <button type="button" (click)="open('couriers')" class="font-bold underline">Voir les livreurs</button>
+      </p>
+      <nav aria-label="Espace agence" class="flex gap-1 border-b border-slate-200 overflow-x-auto overflow-y-hidden">
+        <button *ngFor="let tab of tabs" type="button" (click)="open(tab.id)" [attr.aria-current]="activeTab === tab.id ? 'page' : null"
+          [ngClass]="activeTab === tab.id ? 'border-alibaba-action text-slate-900' : 'border-transparent text-slate-600 hover:text-slate-900'"
+          class="px-4 py-3 text-sm font-bold whitespace-nowrap border-b-2 transition">{{ tab.label }}</button>
+      </nav>
+
+      <ng-container [ngSwitch]="activeTab">
+        <app-agency-deliveries class="block" *ngSwitchCase="'deliveries'" [agencyId]="file.agency.id" [approved]="file.agency.status === 'APPROVED'" (changed)="load()" (addCourier)="open('couriers')"></app-agency-deliveries>
+        <app-agency-couriers class="block" *ngSwitchCase="'couriers'" [approved]="file.agency.status === 'APPROVED'" (changed)="load()"></app-agency-couriers>
+        <app-agency-rates class="block" *ngSwitchCase="'rates'" [agency]="file.agency" [activeCouriers]="file.stats.couriers" (changed)="load()"></app-agency-rates>
+        <app-agency-revenue class="block" *ngSwitchCase="'revenue'"></app-agency-revenue>
+        <app-agency-file class="block" *ngSwitchCase="'file'" [file]="file" (changed)="file = $event" (reload)="load()"></app-agency-file>
+      </ng-container>
+    </ng-container>
+    <ng-template #onlyFile><app-agency-file class="block" [file]="file!" (changed)="file = $event" (reload)="load()"></app-agency-file></ng-template>
+  </ng-container>
+</div>
