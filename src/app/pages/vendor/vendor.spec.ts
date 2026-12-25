@@ -49,6 +49,10 @@ describe('caractéristiques du produit', () => {
     expect(cleanDetails({ ...details, specs: [{ name: ' Couleur ', value: 'Bleu' }, { name: '', value: ' ' }] }).specs).toEqual([{ name: 'Couleur', value: 'Bleu' }]);
     expect(detailsError(details)).toBe('');
     expect(detailsError({ ...details, length_cm: 30 })).toContain('largeur');
+    expect(detailsError({ ...details, length_cm: 30, width_cm: 20, height_cm: 5 })).toBe('');
+    for (const length_cm of [0, 0.05, 200000]) {
+      expect(detailsError({ ...details, length_cm, width_cm: 20, height_cm: 5 })).toContain('entre 0,1 et 100 000');
+    }
     expect(detailsError({ ...details, specs: [{ name: 'Couleur', value: '' }] })).toContain('Complétez');
     expect(detailsError({ ...details, specs: [{ name: 'Couleur', value: 'Bleu' }, { name: 'couleur', value: 'Vert' }] })).toContain('même nom');
   });
