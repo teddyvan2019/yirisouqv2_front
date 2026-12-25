@@ -28,7 +28,8 @@
         <ng-template #noImage><div class="w-16 h-16 rounded-lg bg-slate-100 text-slate-600 text-xs flex items-center justify-center text-center shrink-0">Sans image</div></ng-template>
         <div class="min-w-0">
           <button type="button" (click)="edit(p)" class="text-sm font-bold text-slate-900 text-left hover:underline line-clamp-2">{{ p.name }}</button>
-          <div class="text-xs text-slate-600 mt-1">{{ p.category?.name || 'Sans catégorie' }}, minimum {{ p.moq }} {{ p.unit }}</div>
+          <div class="text-xs text-slate-600 mt-1">{{ p.category?.name || 'Sans catégorie' }}, minimum {{ p.moq }} {{ p.unit }}<ng-container *ngIf="p.weight_kg">, {{ p.weight_kg | number:'1.0-3' }} kg l'unité</ng-container></div>
+          <div *ngIf="!p.weight_kg" class="text-xs font-bold text-amber-800 mt-1">Poids manquant : la livraison peut être mal calculée</div>
           <span class="inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-full" [ngClass]="state(p).css">{{ state(p).label }}</span>
         </div>
       </div>
@@ -116,10 +117,12 @@
   </section>
 
   <section class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
-    <h3 class="text-sm font-bold">Stock et publication</h3>
+    <h3 class="text-sm font-bold">Stock, poids et publication</h3>
     <div class="grid sm:grid-cols-2 gap-4">
       <div><label for="pStock" class="block text-xs font-bold text-slate-700 mb-1">Stock disponible *</label><input id="pStock" name="stock" type="number" min="0" step="1" [(ngModel)]="f.stock" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
       <div><label for="pLow" class="block text-xs font-bold text-slate-700 mb-1">M'alerter quand le stock atteint</label><input id="pLow" name="low" type="number" min="0" step="1" [(ngModel)]="f.low_stock_threshold" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
+      <div><label for="pWeight" class="block text-xs font-bold text-slate-700 mb-1">Poids d'une unité en kg, emballage compris *</label><input id="pWeight" name="weight" type="number" min="0.001" step="any" [(ngModel)]="f.weight_kg" aria-describedby="pWeightHelp" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+        <p id="pWeightHelp" class="text-xs text-slate-600 mt-1">Une unité = ce que l'acheteur compte dans son panier ({{ f.unit || 'pièces' }}). 0,2 pour 200 g.</p></div>
     </div>
     <label class="flex items-start gap-3 text-sm"><input type="checkbox" name="visible" [(ngModel)]="f.is_visible" class="mt-1" />
       <span><strong>Visible dans le catalogue</strong><br /><span class="text-xs text-slate-600">Décochez pour garder un brouillon ou suspendre la vente.</span></span></label>

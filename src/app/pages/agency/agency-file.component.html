@@ -1,0 +1,47 @@
+<form (ngSubmit)="save()" class="space-y-6 max-w-3xl">
+  <div>
+    <h2 class="text-lg font-bold text-slate-900">Dossier de l'agence</h2>
+    <p *ngIf="editable" class="text-sm text-slate-600">YiriSouq vérifie ce dossier avant de vous confier des colis.</p>
+  </div>
+
+  <section class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+    <h3 class="text-sm font-bold text-slate-900">Entreprise</h3>
+    <fieldset [disabled]="!editable" class="grid sm:grid-cols-2 gap-4 disabled:opacity-70">
+      <div><label for="aName" class="block text-xs font-bold text-slate-700 mb-1">Nom de l'agence *</label><input id="aName" name="name" [(ngModel)]="form.name" [disabled]="!editable" maxlength="200" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
+      <div><label for="aNumber" class="block text-xs font-bold text-slate-700 mb-1">Numéro d'entreprise (RCCM) *</label><input id="aNumber" name="number" [(ngModel)]="form.business_number" [disabled]="!editable" maxlength="100" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
+      <div><label for="aManager" class="block text-xs font-bold text-slate-700 mb-1">Nom du responsable *</label><input id="aManager" name="manager" [(ngModel)]="form.manager_name" [disabled]="!editable" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
+      <div><label for="aCountry" class="block text-xs font-bold text-slate-700 mb-1">Pays *</label><app-country-select class="block text-sm" inputId="aCountry" [(value)]="form.country"></app-country-select></div>
+    </fieldset>
+    <p *ngIf="!editable" class="text-xs text-slate-600">Ces informations ont été transmises pour vérification. Contactez le support pour les changer.</p>
+  </section>
+
+  <section class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+    <h3 class="text-sm font-bold text-slate-900">Coordonnées</h3>
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div><label for="aPhone" class="block text-xs font-bold text-slate-700 mb-1">Téléphone *</label><app-phone-input class="block text-sm" inputId="aPhone" [(value)]="form.phone" [country]="form.country"></app-phone-input></div>
+      <div><label for="aEmail" class="block text-xs font-bold text-slate-700 mb-1">E-mail de contact</label><input id="aEmail" name="email" type="email" [(ngModel)]="form.email" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
+      <div><label for="aCity" class="block text-xs font-bold text-slate-700 mb-1">Ville *</label><input id="aCity" name="city" [(ngModel)]="form.city" maxlength="100" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
+      <div><label for="aAddress" class="block text-xs font-bold text-slate-700 mb-1">Adresse *</label><input id="aAddress" name="address" [(ngModel)]="form.address" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
+    </div>
+    <p class="text-xs text-slate-600">Le nom et le téléphone de l'agence sont donnés aux acheteurs dont vous livrez les colis.</p>
+  </section>
+
+  <section class="bg-white rounded-xl border border-slate-200 p-5">
+    <h3 class="text-sm font-bold text-slate-900">Pièces justificatives</h3>
+    <p class="text-xs text-slate-600">Photo ou PDF, 5 Mo maximum. Elles sont chiffrées et lues seulement par YiriSouq.</p>
+    <app-kyc-documents [documents]="file.agency.documents || []" [required]="file.required_documents" uploadUrl="agency/documents" [optionalOnly]="!editable" (uploaded)="reload.emit()"></app-kyc-documents>
+  </section>
+
+  <label *ngIf="editable" class="flex items-start gap-3 bg-white rounded-xl border border-slate-200 p-5 text-sm text-slate-800">
+    <input type="checkbox" name="accepted" [(ngModel)]="accepted" class="mt-1 w-4 h-4 flex-shrink-0" />
+    <span>L'agence vérifie l'identité de chacun de ses livreurs et répond, devant YiriSouq et les clients, des colis qui leur sont confiés : perte, vol, dommage ou retard.</span>
+  </label>
+
+  <p *ngIf="editable && file.missing.length" class="bg-amber-50 text-amber-900 text-sm p-3 rounded-lg border border-amber-200">Il manque : {{ file.missing.join(', ') }}.</p>
+  <p *ngIf="error" role="alert" class="bg-red-50 text-red-800 text-sm font-bold p-3 rounded-lg border border-red-200">{{ error }}</p>
+  <p *ngIf="message" role="status" class="bg-emerald-50 text-emerald-900 text-sm font-bold p-3 rounded-lg border border-emerald-200">{{ message }}</p>
+  <div class="flex flex-wrap gap-3">
+    <button *ngIf="editable" type="button" (click)="save(true)" [disabled]="isSaving || !accepted" class="bg-alibaba-action hover:bg-alibaba-press text-white text-sm font-bold px-5 py-2.5 rounded-lg disabled:opacity-50">Envoyer le dossier</button>
+    <button type="submit" [disabled]="isSaving" class="border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-bold px-5 py-2.5 rounded-lg disabled:opacity-50">{{ isSaving ? 'Enregistrement…' : 'Enregistrer' }}</button>
+  </div>
+</form>

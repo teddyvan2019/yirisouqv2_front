@@ -11,7 +11,7 @@ export class AdminProductFormComponent implements OnInit {
   @Output() saved = new EventEmitter<Product>();
   @Output() closed = new EventEmitter<void>();
 
-  form!: Pick<Product, 'name' | 'description' | 'base_price' | 'moq' | 'stock' | 'unit' | 'images'> & { category_id: number | null; tiers: ProductTier[] };
+  form!: Pick<Product, 'name' | 'description' | 'base_price' | 'moq' | 'stock' | 'unit' | 'weight_kg' | 'images'> & { category_id: number | null; tiers: ProductTier[] };
   categories: Category[] = [];
   isSaving = false;
   error = '';
@@ -28,6 +28,7 @@ export class AdminProductFormComponent implements OnInit {
       moq: p.moq,
       stock: p.stock,
       unit: p.unit,
+      weight_kg: p.weight_kg ?? null,
       images: [...(p.images || [])],
       tiers: (p.tiers || []).map(t => ({ min_quantity: t.min_quantity, max_quantity: t.max_quantity, unit_price: Number(t.unit_price) })),
     };

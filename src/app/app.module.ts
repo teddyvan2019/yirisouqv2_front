@@ -30,6 +30,14 @@ import { VendorOrdersComponent } from './pages/vendor/vendor-orders.component';
 import { VendorRfqsComponent } from './pages/vendor/vendor-rfqs.component';
 import { VendorStoreComponent } from './pages/vendor/vendor-store.component';
 import { CourierComponent } from './pages/courier/courier.component';
+import { AgencyComponent } from './pages/agency/agency.component';
+import { AgencyFileComponent } from './pages/agency/agency-file.component';
+import { AgencyCouriersComponent } from './pages/agency/agency-couriers.component';
+import { AgencyRatesComponent } from './pages/agency/agency-rates.component';
+import { AgencyRevenueComponent } from './pages/agency/agency-revenue.component';
+import { AgencyDeliveriesComponent } from './pages/agency/agency-deliveries.component';
+import { AdminAgenciesComponent } from './pages/admin/agencies/admin-agencies.component';
+import { KycDocumentsComponent } from './components/kyc-documents/kyc-documents.component';
 import { AuthComponent } from './pages/auth/auth.component';
 import { OrdersComponent } from './pages/orders/orders.component';
 import { AccountDeletionComponent } from './pages/account-deletion/account-deletion.component';
@@ -68,6 +76,14 @@ import { AppErrorHandler } from './services/notice.service';
     VendorRfqsComponent,
     VendorStoreComponent,
     CourierComponent,
+    AgencyComponent,
+    AgencyFileComponent,
+    AgencyCouriersComponent,
+    AgencyRatesComponent,
+    AgencyRevenueComponent,
+    AgencyDeliveriesComponent,
+    AdminAgenciesComponent,
+    KycDocumentsComponent,
     AuthComponent,
     OrdersComponent,
     AccountDeletionComponent,

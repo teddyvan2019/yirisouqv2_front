@@ -58,6 +58,10 @@ export class AuthService {
     return this.currentUser?.role === 'DELIVERY_AGENT';
   }
 
+  public isAgency(): boolean {
+    return this.currentUser?.role === 'DELIVERY_AGENCY';
+  }
+
   public isBuyer(): boolean {
     return this.currentUser?.role === 'BUYER';
   }

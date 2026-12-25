@@ -1,14 +1,14 @@
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, forkJoin, of, tap } from 'rxjs';
+import { catchError, forkJoin, of, skip, tap } from 'rxjs';
 import { ApiService } from '../../services/api.service';
 import { CartService } from '../../services/cart.service';
 import { CurrencyService } from '../../services/currency.service';
 import { AuthService } from '../../services/auth.service';
 import { isValidPhone } from '../../components/phone-input/phone';
 import { GeoPoint } from '../../components/location-picker/location';
-import { CartItem, PaymentGateway, Product, Rfq } from '../../models/ecommerce.models';
+import { CartItem, PaymentGateway, Product, Rfq, StoreDelivery } from '../../models/ecommerce.models';
 
 @Component({
   selector: 'app-checkout',
@@ -37,6 +37,14 @@ export class CheckoutComponent implements OnInit {
   shippingCity = '';
   shippingCountry = "Côte d'Ivoire";
   notes = '';
+
+  // Livraison : une agence par boutique
+  deliveries?: StoreDelivery[];
+  /** store_id => agency_id */
+  chosenAgency: Record<number, number> = {};
+  deliveryError = '';
+  private deliveryTimer?: ReturnType<typeof setTimeout>;
+  private deliveryRequest = 0;
 
   // Payment inputs
   customerPhone = '';
@@ -76,6 +84,60 @@ export class CheckoutComponent implements OnInit {
 
     this.isQuote ? this.loadQuote(rfqId) : this.refreshPrices();
     this.loadPaymentGateways();
+    this.currencyService.currentCurrency$.pipe(skip(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.quoteDeliveries());
+    this.destroyRef.onDestroy(() => clearTimeout(this.deliveryTimer));
+  }
+
+  /** Relance le calcul après une pause dans la saisie : l'ancien prix n'est plus valable. */
+  quoteDeliveries(delay = 500): void {
+    clearTimeout(this.deliveryTimer);
+    this.deliveryRequest++;
+    this.deliveries = undefined;
+    this.deliveryError = '';
+    if (this.shippingCity.trim() && this.items.length) this.deliveryTimer = setTimeout(() => this.loadDeliveries(), delay);
+  }
+
+  private loadDeliveries(): void {
+    const request = this.deliveryRequest;
+    this.api.post<{ stores: StoreDelivery[] }>('delivery-quotes', {
+      ...(this.quote ? { rfq_id: this.quote.id } : { items: this.cart.items.map(i => ({ product_id: i.product.id, quantity: i.quantity })) }),
+      shipping_city: this.shippingCity.trim(), shipping_country: this.shippingCountry, currency: this.orderCurrency
+    }).subscribe({
+      next: ({ stores }) => {
+        if (request !== this.deliveryRequest) return;
+        // Garde le choix déjà fait s'il existe encore, sinon la moins chère
+        for (const s of stores) {
+          if (!s.offers.some(o => o.agency_id === this.chosenAgency[s.store_id])) this.chosenAgency[s.store_id] = s.offers[0]?.agency_id;
+        }
+        this.deliveries = stores;
+      },
+      error: err => {
+        if (request === this.deliveryRequest) this.deliveryError = err.error?.message || 'Les prix de livraison n\'ont pas pu être chargés.';
+      }
+    });
+  }
+
+  get orderCurrency(): string {
+    return this.isQuote ? this.quote?.quoted_currency || 'USD' : this.currencyService.currentCurrency;
+  }
+
+  /** Dans la devise de la commande. */
+  get deliveryTotal(): number {
+    return (this.deliveries || []).reduce((sum, s) => sum + (s.offers.find(o => o.agency_id === this.chosenAgency[s.store_id])?.fee || 0), 0);
+  }
+
+  /** Un colis dépasse le poids accepté par toutes les agences : l'API refuserait la commande. */
+  get tooHeavy(): boolean {
+    return !!this.deliveries?.some(s => s.max_weight_kg != null);
+  }
+
+  get amountDue(): string {
+    const goods = this.isQuote ? this.total : this.currencyService.convert(this.total);
+    return this.currencyService.formatIn(goods + this.deliveryTotal, this.orderCurrency);
+  }
+
+  delay(days: number): string {
+    return days === 0 ? 'livré le jour même' : `livré sous ${days} jour${days > 1 ? 's' : ''}`;
   }
 
   get items(): CartItem[] {
@@ -97,6 +159,7 @@ export class CheckoutComponent implements OnInit {
         this.quoteItems = rfq.product ? [{
           product: rfq.product, quantity: rfq.quantity, unit_price: Number(rfq.quoted_price), subtotal: Number(rfq.quoted_total)
         }] : [];
+        this.quoteDeliveries(0);
         if (!rfq.can_order) this.errorMessage = 'Ce devis ne peut pas être commandé : il est déjà commandé, expiré ou sans prix proposé.';
       },
       error: () => this.errorMessage = 'Ce devis est introuvable.'
@@ -116,6 +179,7 @@ export class CheckoutComponent implements OnInit {
       )
     );
     forkJoin(requests).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.quoteDeliveries(0);
       if (Math.abs(this.cart.totalAmount - before) >= 0.01) {
         this.priceMessage = 'Des prix ont changé depuis l\'ajout au panier. Le total a été mis à jour.';
       }
@@ -167,6 +231,16 @@ export class CheckoutComponent implements OnInit {
       return;
     }
 
+    if (!this.deliveries) {
+      this.errorMessage = this.deliveryError || 'Attendez le calcul des frais de livraison.';
+      return;
+    }
+
+    if (this.tooHeavy) {
+      this.errorMessage = 'Un colis est trop lourd pour être livré à cette adresse.';
+      return;
+    }
+
     this.isSubmitting = true;
     this.errorMessage = '';
 
@@ -178,6 +252,8 @@ export class CheckoutComponent implements OnInit {
           currency: this.currencyService.currentCurrency,
           expected_total_usd: Math.round(this.cart.totalAmount * 100) / 100
         }),
+      deliveries: this.deliveries.filter(s => s.offers.length).map(s => ({ store_id: s.store_id, agency_id: this.chosenAgency[s.store_id] })),
+      expected_delivery_total: Math.round(this.deliveryTotal * 100) / 100,
       shipping_name: `${firstName} ${lastName}${company ? ` (${company})` : ''}`,
       shipping_phone: this.shippingPhone,
       shipping_address: this.shippingAddress.trim() || 'Point indiqué sur la carte',

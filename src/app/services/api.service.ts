@@ -46,6 +46,11 @@ export class ApiService {
     });
   }
 
+  /** Fichier protégé : une simple balise <img> n'enverrait pas le jeton. */
+  blob(endpoint: string): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/${endpoint}`, { headers: this.getHeaders(), responseType: 'blob' });
+  }
+
   /** Envoi de fichier : le navigateur fixe lui-même le Content-Type et sa frontière. */
   upload<T>(endpoint: string, body: FormData): Observable<T> {
     return this.http.post<T>(`${this.baseUrl}/${endpoint}`, body, {

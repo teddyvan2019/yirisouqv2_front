@@ -1,7 +1,7 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
 const LABELS = {
-  role: { ADMIN: 'Administrateur', VENDOR: 'Boutique', DELIVERY_AGENT: 'Livreur', BUYER: 'Acheteur' },
+  role: { ADMIN: 'Administrateur', VENDOR: 'Boutique', DELIVERY_AGENT: 'Livreur', DELIVERY_AGENCY: 'Agence de livraison', BUYER: 'Acheteur' },
   order: {
     PENDING: 'En attente de paiement', PAID: 'Payée', PROCESSING: 'En préparation', READY_FOR_PICKUP: 'Attend le livreur',
     ASSIGNED_TO_COURIER: 'Livreur désigné', IN_TRANSIT: 'En livraison', DELIVERED: 'Livrée', CANCELLED: 'Annulée'
@@ -14,6 +14,16 @@ const LABELS = {
     ORDER_PLACED: 'Commande enregistrée', ORDER_PAID: 'Commande payée', UNASSIGNED: 'Commande enregistrée', READY_FOR_PICKUP: 'Colis prêt chez la boutique',
     ASSIGNED: 'Livreur désigné', PICKED_UP: 'Colis récupéré', IN_TRANSIT: 'En route vers le destinataire',
     DELIVERED: 'Colis remis', FAILED: 'Tentative de livraison échouée', CANCELLED: 'Commande annulée'
+  },
+  agency: {
+    DRAFT: 'dossier à compléter', PENDING: 'dossier à l\'examen', APPROVED: 'agréée', REJECTED: 'dossier refusé', SUSPENDED: 'suspendue', CLOSED: 'fermée'
+  },
+  courier: { PENDING: 'à vérifier', ACTIVE: 'actif', SUSPENDED: 'suspendu', BLOCKED: 'bloqué par YiriSouq' },
+  vehicle: { WALK: 'À pied', BIKE: 'Vélo', MOTO: 'Moto', CAR: 'Voiture', VAN: 'Camionnette' },
+  idType: { NATIONAL_ID: 'Carte nationale d\'identité', PASSPORT: 'Passeport', RESIDENCE_PERMIT: 'Titre de séjour', DRIVING_LICENSE: 'Permis de conduire' },
+  document: {
+    REGISTRATION: 'Registre du commerce (RCCM)', MANAGER_ID: 'Pièce d\'identité du responsable', INSURANCE: 'Attestation d\'assurance', TAX: 'Attestation fiscale',
+    ID_FRONT: 'Pièce d\'identité, recto', ID_BACK: 'Pièce d\'identité, verso', SELFIE: 'Photo du visage du livreur', DRIVING_LICENSE: 'Permis de conduire'
   },
   dispute: {
     OPEN: 'ouvert', UNDER_REVIEW: 'en cours d\'examen', RESOLVED_REFUNDED: 'acheteur remboursé',

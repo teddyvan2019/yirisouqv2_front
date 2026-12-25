@@ -13,7 +13,8 @@ interface Workspace { link: string; label: string; icon: IconName; }
 const WORKSPACES: Record<string, Workspace> = {
   ADMIN: { link: '/admin', label: 'Administration', icon: 'settings' },
   VENDOR: { link: '/vendor', label: 'Ma boutique', icon: 'store' },
-  DELIVERY_AGENT: { link: '/courier', label: 'Mes courses', icon: 'bike' }
+  DELIVERY_AGENT: { link: '/courier', label: 'Mes courses', icon: 'bike' },
+  DELIVERY_AGENCY: { link: '/agency', label: 'Mon agence', icon: 'bike' }
 };
 
 @Component({

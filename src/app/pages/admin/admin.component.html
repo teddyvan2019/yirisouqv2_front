@@ -5,6 +5,7 @@
   <nav class="flex gap-1 overflow-x-auto no-scrollbar border-b border-slate-200 text-sm font-semibold -mx-4 px-4" aria-label="Rubriques">
     <button type="button" *ngFor="let t of tabs" (click)="activeTab = t.id" [attr.aria-current]="activeTab === t.id ? 'page' : null" class="tab">
       <app-icon [name]="t.icon"></app-icon>{{ t.label }}
+      <span *ngIf="t.id === 'agencies' && stats?.counts?.pending_agencies as pending" class="bg-red-700 text-white text-xs px-1.5 rounded-full">{{ pending }}</span>
       <span *ngIf="t.id === 'disputes' && stats?.counts?.open_disputes as open" class="bg-red-700 text-white text-xs px-1.5 rounded-full">{{ open }}</span>
     </button>
   </nav>
@@ -24,6 +25,7 @@
         <dt class="text-sm text-slate-600">Commissions</dt>
         <dd class="text-2xl font-bold text-slate-900 mt-1">{{ currencyService.format(stats.financials.platform_revenue || 0) }}</dd>
         <dd class="text-xs text-slate-600 mt-1">Taux de {{ stats.financials.commission_rate_percent }} %</dd>
+        <dd *ngIf="stats.financials.delivery_fees" class="text-xs text-slate-600 mt-1">Livraisons : {{ currencyService.format(stats.financials.delivery_fees) }} payés, {{ currencyService.format(stats.financials.delivery_commission) }} de commission en plus</dd>
       </div>
       <div class="p-5">
         <dt class="text-sm text-slate-600">Fonds sous séquestre</dt>
@@ -43,7 +45,7 @@
         <dl class="divide-y divide-slate-100">
           <div class="ligne"><dt><app-icon name="store"></app-icon>Boutiques</dt><dd>{{ stats.counts.total_stores }}<small>{{ stats.counts.verified_stores }} vérifiées</small></dd></div>
           <div class="ligne"><dt><app-icon name="people"></app-icon>Acheteurs</dt><dd>{{ stats.counts.total_buyers }}</dd></div>
-          <div class="ligne"><dt><app-icon name="bike"></app-icon>Livreurs</dt><dd>{{ stats.counts.total_couriers }}</dd></div>
+          <div class="ligne"><dt><app-icon name="bike"></app-icon>Livreurs</dt><dd>{{ stats.counts.total_couriers }}<small>{{ stats.counts.approved_agencies }} agence{{ stats.counts.approved_agencies > 1 ? 's' : '' }} agréée{{ stats.counts.approved_agencies > 1 ? 's' : '' }}</small></dd></div>
           <div class="ligne"><dt><app-icon name="box"></app-icon>Produits</dt><dd>{{ stats.counts.total_products }}<small>{{ stats.counts.approved_products }} approuvés</small></dd></div>
         </dl>
       </section>
@@ -415,6 +417,7 @@
             <td class="p-3 font-bold text-slate-800">{{ ord.store?.name }}</td>
             <td class="p-3 font-mono font-bold text-slate-900">
               {{ currencyService.formatIn(ord.total_amount, ord.currency) }}
+              <span *ngIf="+(ord.delivery_fee || 0)" class="block text-xs font-normal text-slate-600">+ livraison {{ currencyService.formatIn(ord.delivery_fee!, ord.currency) }}</span>
             </td>
             <td class="p-3">
               <span class="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-0.5 rounded-full">
@@ -463,7 +466,7 @@
         <p class="text-xs text-slate-500">Suivi en direct des expéditions internationales, dispatch d'urgence et audits d'étapes.</p>
       </div>
 
-      <button (click)="loadDeliveries(); loadCouriers()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-3 py-1.5 rounded-lg transition">
+      <button (click)="loadDeliveries()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs px-3 py-1.5 rounded-lg transition">
         Actualiser Flotte
       </button>
     </div>
@@ -475,7 +478,7 @@
             <th class="p-3 font-bold">Code de suivi</th>
             <th class="p-3 font-bold">Boutique</th>
             <th class="p-3 font-bold">Destination</th>
-            <th class="p-3 font-bold">Livreur</th>
+            <th class="p-3 font-bold">Livreur et agence</th>
             <th class="p-3 font-bold">Statut</th>
             <th class="p-3 font-bold text-right">Action</th>
           </tr>
@@ -496,6 +499,9 @@
               <div *ngIf="d.courier" class="font-bold text-slate-900 flex items-center gap-1.5">
                 <span><app-icon name="bike"></app-icon> {{ d.courier.name }}</span>
               </div>
+              <div *ngIf="d.courier" class="text-xs text-slate-600">{{ d.agency ? d.agency.name : 'Sans agence' }}</div>
+              <div *ngIf="!d.courier && d.agency" class="text-xs text-slate-600">Agence choisie : {{ d.agency.name }}</div>
+              <div *ngIf="d.fee_amount" class="text-xs text-slate-600">Frais : {{ currencyService.formatIn(d.fee_amount, d.fee_currency || '') }}</div>
               <span *ngIf="!d.courier" class="text-amber-600 bg-amber-50 px-2 py-0.5 rounded text-xs font-bold">
                 Non assigné
               </span>
@@ -526,20 +532,7 @@
 
   <app-pager *ngIf="activeTab === 'logistics'" [page]="pages.deliveries.page" [lastPage]="pages.deliveries.last" (pageChange)="loadDeliveries($event)"></app-pager>
 
-  <div *ngIf="activeTab === 'logistics'" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3 text-xs">
-    <h2 class="text-lg font-bold text-slate-900">Comptes livreurs</h2>
-    <p class="text-slate-500">Un livreur inscrit ne peut se connecter qu'après validation, car il accède aux adresses des clients.</p>
-    <div *ngIf="courierMessage" class="bg-blue-50 text-blue-800 font-bold p-3 rounded-lg border border-blue-200">{{ courierMessage }}</div>
-    <div *ngFor="let c of couriers" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-      <div>
-        <div class="font-bold text-slate-900"><app-icon name="bike"></app-icon> {{ c.name }}</div>
-        <div class="text-slate-500">{{ c.email }} • {{ c.phone || 'Téléphone non renseigné' }}</div>
-      </div>
-      <button *ngIf="!c.is_active" (click)="setCourierActive(c, true)" class="bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-lg">Valider / Réactiver</button>
-      <button *ngIf="c.is_active" (click)="setCourierActive(c, false)" class="bg-red-50 text-red-700 border border-red-200 font-bold px-3 py-1.5 rounded-lg">Suspendre</button>
-    </div>
-    <p *ngIf="couriers.length === 0" class="text-slate-500">Aucun livreur inscrit.</p>
-  </div>
+  <app-admin-agencies *ngIf="activeTab === 'agencies'" class="block" (changed)="loadOverview(); loadDeliveries()"></app-admin-agencies>
 
   <!-- TAB 6: CATALOG MODERATION & ANTI-COUNTERFEITING -->
   <div *ngIf="activeTab === 'catalog'" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
@@ -665,6 +658,7 @@
             <td class="p-3">
               <div class="font-bold text-red-600">{{ d.reason }}</div>
               <div class="font-mono text-slate-900 font-bold">{{ currencyService.formatIn(d.disputed_amount, d.currency) }}</div>
+              <div *ngIf="d.order?.delivery?.agency as agency" class="text-slate-600">Livraison : {{ agency.name }}, {{ agency.phone }}</div>
             </td>
             <td class="p-3">
               <span class="text-xs font-bold px-2 py-0.5 rounded-full" [ngClass]="{
@@ -716,6 +710,13 @@
           [(ngModel)]="settings.platform_commission_rate" 
           class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold text-slate-900" />
         <p class="text-xs text-slate-500 mt-1">Prélevé automatiquement sur chaque vente finalisée.</p>
+      </div>
+
+      <div>
+        <label for="deliveryCommission" class="font-bold text-slate-700 block mb-1">Commission sur la livraison (%) *</label>
+        <input id="deliveryCommission" type="number" step="0.5" min="0" max="50" [(ngModel)]="settings.delivery_commission_rate"
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono font-bold text-slate-900" />
+        <p class="text-xs text-slate-500 mt-1">Retenue sur les frais des agences, pour les prochaines commandes.</p>
       </div>
 
       <div>
@@ -772,7 +773,7 @@
           <label class="font-bold text-slate-700 block mb-1">Nouveau livreur *</label>
           <select [(ngModel)]="reassignCourierId" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold bg-white text-slate-900">
             <option *ngFor="let c of availableCouriers" [value]="c.id">
-              <app-icon name="bike"></app-icon> {{ c.name }} ({{ c.phone }})
+              {{ c.name }}, {{ c.courier_profile?.agency?.name }} ({{ c.phone }})
             </option>
           </select>
         </div>

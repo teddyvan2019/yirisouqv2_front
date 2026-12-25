@@ -3,6 +3,7 @@
   <header>
     <h1 class="text-2xl font-bold text-slate-900">Mes courses</h1>
     <p class="text-sm text-slate-600">{{ auth.currentUser?.name }}<ng-container *ngIf="auth.currentUser?.phone as phone">, {{ phone }}</ng-container></p>
+    <p *ngIf="auth.currentUser?.courier_profile?.agency as agency" class="text-sm text-slate-600">Agence {{ agency.name }}<ng-container *ngIf="agency.phone">, {{ agency.phone }}</ng-container></p>
   </header>
 
   <!-- Notification Banner -->
@@ -41,6 +42,7 @@
               <span class="text-slate-600 text-xs block">Récupérer chez</span>
               <span class="font-bold text-slate-900">{{ deliv.pickup_address }}</span>
             </div>
+            <div *ngIf="deliv.weight_kg" class="text-slate-600">Poids : <strong class="text-slate-900">{{ deliv.weight_kg | number:'1.0-3' }} kg</strong></div>
 
             <div>
               <span class="text-slate-600 text-xs block">Livrer à</span>
@@ -96,7 +98,7 @@
             <div><app-icon name="pin"></app-icon> Récupérer chez <strong class="text-slate-800">{{ deliv.order?.store?.address ? deliv.order?.store?.name + ', ' + deliv.order?.store?.address + (deliv.order?.store?.city ? ', ' + deliv.order?.store?.city : '') : deliv.pickup_address }}</strong>
               <a *ngIf="deliv.order?.store?.phone as phone" [href]="'tel:' + phone" class="block font-bold text-alibaba-action underline">Appeler la boutique : {{ phone }}</a>
               <a *ngIf="storeDirectionsUrl(deliv.order?.store) as url" [href]="url" target="_blank" rel="noopener noreferrer" class="block font-bold text-alibaba-action underline">Itinéraire vers la boutique</a></div>
-            <div><app-icon name="flag"></app-icon> Livrer à <strong class="text-slate-800">{{ deliv.dropoff_address }}</strong></div>
+            <div><app-icon name="flag"></app-icon> Livrer à <strong class="text-slate-800">{{ deliv.dropoff_address }}</strong><span *ngIf="deliv.weight_kg" class="block">Poids : {{ deliv.weight_kg | number:'1.0-3' }} kg</span></div>
           </div>
 
           <div class="text-xs text-slate-500">

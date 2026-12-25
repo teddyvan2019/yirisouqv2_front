@@ -11,7 +11,7 @@ export class AuthComponent implements OnInit {
   mode: 'login' | 'register' | 'forgot' | 'reset' = 'login';
 
   readonly titles = {
-    login: ['Connexion', 'Accédez à votre espace acheteur, boutique ou livreur.'],
+    login: ['Connexion', 'Accédez à votre espace acheteur, boutique, agence ou livreur.'],
     register: ['Créer un compte', 'Rejoignez la place de marché internationale.'],
     forgot: ['Mot de passe oublié', 'Indiquez votre adresse e-mail pour recevoir un lien de réinitialisation.'],
     reset: ['Nouveau mot de passe', 'Choisissez un nouveau mot de passe pour votre compte.']
@@ -31,9 +31,11 @@ export class AuthComponent implements OnInit {
   regEmail = '';
   regPassword = '';
   regPhone = '';
-  regRole: 'BUYER' | 'VENDOR' | 'DELIVERY_AGENT' = 'BUYER';
+  regRole: 'BUYER' | 'VENDOR' | 'DELIVERY_AGENCY' = 'BUYER';
   regStoreName = '';
   regStoreCountry = "Côte d'Ivoire";
+  regAgencyName = '';
+  regAgencyCountry = "Côte d'Ivoire";
 
   errorMessage = '';
   infoMessage = '';
@@ -47,11 +49,12 @@ export class AuthComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.route.snapshot.routeConfig?.path !== 'auth/reset') {
-      // Lien « Ouvrir une boutique »
+      // Liens « Ouvrir une boutique » et « Inscrire mon agence »
       this.route.queryParamMap.subscribe(params => {
-        if (params.get('role') !== 'VENDOR') return;
+        const role = params.get('role');
+        if (role !== 'VENDOR' && role !== 'DELIVERY_AGENCY') return;
         this.setMode('register');
-        this.regRole = 'VENDOR';
+        this.regRole = role;
       });
       return;
     }
@@ -161,17 +164,14 @@ export class AuthComponent implements OnInit {
       payload.store_name = this.regStoreName;
       payload.store_country = this.regStoreCountry;
     }
+    if (this.regRole === 'DELIVERY_AGENCY') {
+      payload.agency_name = this.regAgencyName;
+      payload.agency_country = this.regAgencyCountry;
+    }
 
     this.auth.register(payload).subscribe({
-      next: res => {
+      next: () => {
         this.isLoading = false;
-        if (res.pending_approval) {
-          // Compte livreur : pas de session tant qu'un administrateur ne l'a pas validé
-          this.infoMessage = res.message;
-          this.regPassword = '';
-          this.mode = 'login';
-          return;
-        }
         this.redirectAfterAuth();
       },
       error: err => {
@@ -190,6 +190,7 @@ export class AuthComponent implements OnInit {
 
     if (this.auth.isAdmin()) this.router.navigate(['/admin']);
     else if (this.auth.isVendor()) this.router.navigate(['/vendor']);
+    else if (this.auth.isAgency()) this.router.navigate(['/agency']);
     else if (this.auth.isDelivery()) this.router.navigate(['/courier']);
     else this.router.navigate(['/']);
   }

@@ -21,7 +21,8 @@
           <div class="text-slate-500">{{ order.created_at | date:'dd/MM/yyyy HH:mm' }} • {{ order.store?.name }}</div>
         </div>
         <span class="text-xs font-semibold px-2.5 py-1 rounded-full" [ngClass]="statusCss[order.status].css">{{ order.status | label:'order' }}</span>
-        <div class="text-base font-bold text-slate-900">{{ currencyService.formatIn(order.total_amount, order.currency) }}</div>
+        <div class="text-base font-bold text-slate-900">{{ currencyService.formatIn(+order.total_amount + +(order.delivery_fee || 0), order.currency) }}
+          <span *ngIf="+(order.delivery_fee || 0)" class="block text-xs font-normal text-slate-600">dont livraison {{ currencyService.formatIn(order.delivery_fee!, order.currency) }}{{ order.delivery?.agency ? ', ' + order.delivery?.agency?.name : '' }}</span></div>
       </div>
 
       <div *ngFor="let item of order.items" class="text-slate-700">{{ item.quantity }} × {{ item.product.name }}</div>

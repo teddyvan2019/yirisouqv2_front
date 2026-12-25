@@ -72,7 +72,7 @@
             <span class="w-12 h-12 rounded-full bg-alibaba-dark text-white text-lg font-semibold flex items-center justify-center flex-shrink-0">{{ delivery.courier.name.charAt(0) }}</span>
             <div>
               <h4 class="font-bold text-sm text-slate-900">{{ delivery.courier.name }}</h4>
-              <p class="text-xs text-slate-600">Votre livreur</p>
+              <p class="text-xs text-slate-600">Votre livreur<ng-container *ngIf="delivery.agency">, agence {{ delivery.agency.name }}</ng-container></p>
             </div>
           </div>
 

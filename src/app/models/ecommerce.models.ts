@@ -9,11 +9,121 @@ export interface User {
   id: number;
   name: string;
   email: string;
-  role: 'ADMIN' | 'VENDOR' | 'DELIVERY_AGENT' | 'BUYER';
+  role: 'ADMIN' | 'VENDOR' | 'DELIVERY_AGENT' | 'DELIVERY_AGENCY' | 'BUYER';
   phone?: string;
   avatar?: string;
   is_active?: boolean;
   store?: Store;
+  /** Livreur seulement : son agence. */
+  courier_profile?: { status: CourierStatus; agency?: Pick<DeliveryAgency, 'id' | 'name' | 'phone' | 'status'> } | null;
+}
+
+export type CourierStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'BLOCKED';
+
+export interface KycDocument {
+  id: number;
+  type: string;
+  mime: string;
+  created_at: string;
+}
+
+export interface DeliveryAgency {
+  id: number;
+  name: string;
+  manager_name?: string | null;
+  business_number?: string | null;
+  country: string;
+  city?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  status: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED' | 'CLOSED';
+  review_note?: string | null;
+  terms_accepted_at?: string | null;
+  user?: User;
+  documents?: KycDocument[];
+  currency: string;
+  rates?: DeliveryRate[];
+  rates_count?: number;
+  /** Livraisons remises et non remboursées, dans `currency`. */
+  revenue?: number | null;
+  active_couriers_count?: number;
+  active_deliveries_count?: number;
+  delivered_count?: number;
+  failed_count?: number;
+  open_disputes_count?: number;
+  disputes_count?: number;
+}
+
+export interface DeliveryRate {
+  id: number;
+  from_country: string;
+  from_city?: string | null;
+  to_country: string;
+  to_city?: string | null;
+  /** Prix unique, ou celui de la première tranche. */
+  price: number;
+  /** Prix selon le poids du colis ; `up_to_kg` vide : sans limite. */
+  weight_tiers?: { up_to_kg: number | null; price: number }[] | null;
+  value_percent: number;
+  delay_days: number;
+}
+
+export interface AgencyRates {
+  currency: string;
+  commission_rate: number;
+  rates: DeliveryRate[];
+}
+
+/** Montants dans `currency`. */
+export interface AgencyRevenue {
+  days: number;
+  currency: string;
+  current: Record<'revenue' | 'commission' | 'net' | 'deliveries' | 'average', number>;
+  previous: AgencyRevenue['current'];
+  series: { date: string; revenue: number; deliveries: number }[];
+  funds: Record<'expected' | 'held' | 'released', number>;
+  couriers: { name: string; deliveries: number; revenue: number }[];
+  destinations: { name: string; deliveries: number; revenue: number }[];
+}
+
+/** Agences qui desservent l'adresse, pour une boutique de la commande. */
+export interface StoreDelivery {
+  store_id: number;
+  name: string;
+  /** Vide si le poids d'un produit n'est pas indiqué. */
+  weight_kg?: number | null;
+  /** Renseigné si le colis est trop lourd pour toutes les agences du trajet : commande impossible. */
+  max_weight_kg?: number | null;
+  offers: { agency_id: number; name: string; fee: number; currency: string; delay_days: number }[];
+}
+
+export interface AgencyFile {
+  agency: DeliveryAgency;
+  required_documents: Record<string, boolean>;
+  missing: string[];
+  stats: { rates: number; active: number; delivered: number; failed: number; open_disputes: number; couriers: number };
+}
+
+/** Dossier d'un livreur, visible de son agence et de l'administrateur. */
+export interface AgencyCourier {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  is_active: boolean;
+  status: CourierStatus;
+  id_type?: string;
+  id_number?: string;
+  id_expires_at?: string;
+  birth_date?: string;
+  address?: string;
+  vehicle_type?: string;
+  vehicle_plate?: string;
+  verified_at?: string;
+  required_documents: Record<string, boolean>;
+  documents: KycDocument[];
+  missing: string[];
 }
 
 export interface Store {
@@ -83,6 +193,8 @@ export interface Product {
   moq: number;
   stock: number;
   unit: string;
+  /** Par unité de vente. */
+  weight_kg?: number | null;
   images: string[];
   is_featured: boolean;
   is_trade_assurance: boolean;
@@ -123,6 +235,12 @@ export interface Delivery {
   id: number;
   order_id: number;
   delivery_agent_id?: number;
+  delivery_agency_id?: number | null;
+  /** Visibles de l'agence et de l'administrateur seulement. */
+  weight_kg?: number | null;
+  fee_amount?: number;
+  fee_currency?: string | null;
+  fee_commission?: number;
   tracking_code: string;
   status: 'UNASSIGNED' | 'ASSIGNED' | 'PICKED_UP' | 'IN_TRANSIT' | 'DELIVERED' | 'FAILED';
   pickup_address?: string;
@@ -132,6 +250,8 @@ export interface Delivery {
   estimated_delivery_at?: string;
   delivered_at?: string;
   courier?: User;
+  /** Agence responsable de la course. */
+  agency?: { id?: number; name: string; phone?: string | null } | null;
   order?: Order;
   logs?: DeliveryLog[];
 }
@@ -143,6 +263,7 @@ export interface Order {
   store_id: number;
   total_amount: number; // dans `currency`
   total_amount_usd: number;
+  delivery_fee?: number | string; // dans `currency`, en plus de total_amount
   currency: string;
   status: 'PENDING' | 'PAID' | 'PROCESSING' | 'READY_FOR_PICKUP' | 'ASSIGNED_TO_COURIER' | 'IN_TRANSIT' | 'DELIVERED' | 'CANCELLED';
   escrow_status?: 'HELD_IN_ESCROW' | 'RELEASED_TO_VENDOR' | 'REFUNDED_TO_BUYER';
@@ -228,6 +349,8 @@ export interface DashboardStats {
     total_gmv: number;
     platform_revenue: number;
     commission_rate_percent: number;
+    delivery_fees: number;
+    delivery_commission: number;
     escrow_held: number;
     escrow_released: number;
     currency: string;
@@ -247,6 +370,8 @@ export interface DashboardStats {
     total_disputes: number;
     open_disputes: number;
     total_couriers: number;
+    pending_agencies: number;
+    approved_agencies: number;
     total_buyers: number;
   };
   payment_distribution: Array<{
@@ -280,6 +405,7 @@ export interface VendorDashboard {
 
 export interface PlatformSettings {
   platform_commission_rate: number;
+  delivery_commission_rate: number;
   escrow_auto_release_days: number;
   default_currency: string;
   platform_support_email: string;

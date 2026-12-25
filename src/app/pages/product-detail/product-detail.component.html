@@ -89,7 +89,7 @@
             <div class="flex items-center justify-between text-xs mb-1.5">
               <span class="font-bold text-slate-800">Quantité</span>
               <span [class.text-red-600]="quantity < product.moq" [class.text-emerald-700]="quantity >= product.moq" class="font-semibold text-xs">
-                Minimum {{ product.moq }} {{ product.unit }}
+                Minimum {{ product.moq }} {{ product.unit }}<ng-container *ngIf="product.weight_kg">, {{ product.weight_kg | number:'1.0-3' }} kg l'unité</ng-container>
               </span>
             </div>
 

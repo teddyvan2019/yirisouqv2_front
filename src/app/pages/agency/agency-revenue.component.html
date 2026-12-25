@@ -1,0 +1,72 @@
+<div class="space-y-6 text-sm">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-lg font-bold text-slate-900">Chiffre d'affaires</h2>
+    <div role="group" aria-label="Période" class="flex bg-slate-100 rounded-lg p-1 text-xs font-bold">
+      <button *ngFor="let p of periods" type="button" (click)="load(p)" [attr.aria-pressed]="days === p"
+        [ngClass]="days === p ? 'bg-white shadow-sm text-slate-900' : 'text-slate-600'" class="px-3 py-1.5 rounded-md">{{ p }} jours</button>
+    </div>
+  </div>
+  <p *ngIf="error" role="alert" class="bg-red-50 text-red-800 font-bold p-3 rounded-lg border border-red-200">{{ error }} <button type="button" (click)="load(days)" class="underline">Réessayer</button></p>
+  <div *ngIf="!data && loading" class="skeleton h-40" role="status" aria-label="Chargement"></div>
+
+  <ng-container *ngIf="data as d">
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4" [class.opacity-60]="loading">
+      <div *ngFor="let k of kpis" class="bg-white rounded-xl border border-slate-200 p-5">
+        <div class="text-xs font-bold text-slate-600">{{ k.label }}</div>
+        <div class="text-xl font-bold text-slate-900 mt-1 break-words">{{ k.money ? money(d.current[k.key]) : d.current[k.key] }}</div>
+        <div *ngIf="change(k.key) as c" class="text-xs text-slate-600 mt-1"><span class="font-bold" [ngClass]="c > 0 ? 'text-emerald-700' : 'text-red-700'">{{ c > 0 ? '+' : '' }}{{ c }} %</span> par rapport aux {{ d.days }} jours précédents</div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-xl border border-slate-200 p-5" [class.opacity-60]="loading">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+        <h3 class="font-bold text-slate-900">Recettes par jour de livraison</h3>
+        <p class="text-xs text-slate-700" aria-live="polite">
+          <ng-container *ngIf="hovered; else hint">{{ hovered.date | date:'dd/MM/yyyy' }} : <strong>{{ money(hovered.revenue) }}</strong>, {{ hovered.deliveries }} colis</ng-container>
+          <ng-template #hint>{{ d.current.deliveries ? 'Survolez ou touchez un jour pour le détail' : 'Aucun colis livré sur cette période' }}</ng-template>
+        </p>
+      </div>
+      <div class="flex gap-3" (mouseleave)="hovered = undefined">
+        <div class="h-48 flex flex-col justify-between text-xs text-slate-600 text-right -my-2 shrink-0"><span>{{ money(axisMax) }}</span><span>{{ money(axisMax / 2) }}</span><span>0</span></div>
+        <div class="flex-1 min-w-0">
+          <div class="relative h-48 border-b border-slate-300">
+            <div class="absolute inset-x-0 top-0 border-t border-slate-100"></div><div class="absolute inset-x-0 top-1/2 border-t border-slate-100"></div>
+            <div class="absolute inset-0 flex">
+              <div *ngFor="let s of d.series" class="flex-1 min-w-0 flex items-end justify-center px-px" (mouseenter)="hovered = s" (click)="hovered = s" [class.bg-slate-100]="hovered === s">
+                <div class="w-full max-w-[24px] rounded-t bg-alibaba-action" [style.height.%]="s.revenue / axisMax * 100" [style.min-height.px]="s.revenue > 0 ? 2 : 0"></div>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-between text-xs text-slate-600 mt-1"><span>{{ d.series[0].date | date:'dd/MM' }}</span><span>{{ d.series[d.series.length - 1].date | date:'dd/MM' }}</span></div>
+        </div>
+      </div>
+      <details class="mt-4 text-xs">
+        <summary class="cursor-pointer font-bold text-slate-700">Voir les chiffres</summary>
+        <div class="max-h-64 overflow-y-auto mt-2"><table class="w-full text-left">
+          <thead><tr class="text-slate-600"><th class="py-1">Jour</th><th class="py-1 text-right">Colis</th><th class="py-1 text-right">Recettes</th></tr></thead>
+          <tbody><tr *ngFor="let s of d.series" class="border-t border-slate-100"><td class="py-1">{{ s.date | date:'dd/MM/yyyy' }}</td><td class="py-1 text-right tabular-nums">{{ s.deliveries }}</td><td class="py-1 text-right tabular-nums">{{ money(s.revenue) }}</td></tr></tbody>
+        </table></div>
+      </details>
+    </section>
+
+    <div class="grid lg:grid-cols-2 gap-6">
+      <section class="bg-white rounded-xl border border-slate-200 p-5">
+        <h3 class="font-bold text-slate-900 mb-3">Votre argent, commission déduite</h3>
+        <dl class="space-y-2">
+          <div class="flex justify-between gap-3"><dt class="text-slate-700">À livrer : gagné à la remise du colis</dt><dd class="font-bold">{{ money(d.funds.expected) }}</dd></div>
+          <div class="flex justify-between gap-3"><dt class="text-slate-700">Livré, encore sous séquestre</dt><dd class="font-bold">{{ money(d.funds.held) }}</dd></div>
+          <div class="flex justify-between gap-3"><dt class="text-slate-700">Débloqué en votre faveur</dt><dd class="font-bold">{{ money(d.funds.released) }}</dd></div>
+          <div class="flex justify-between gap-3 border-t border-slate-100 pt-2"><dt class="text-slate-700">Commission YiriSouq sur la période</dt><dd class="font-bold">{{ money(d.current.commission) }}</dd></div>
+        </dl>
+        <p class="text-xs text-slate-600 mt-3">Une commande remboursée à l'acheteur ne compte plus dans vos recettes.</p>
+      </section>
+      <section *ngFor="let g of [{ title: 'Par livreur', rows: d.couriers }, { title: 'Par destination', rows: d.destinations }]" class="bg-white rounded-xl border border-slate-200 p-5">
+        <h3 class="font-bold text-slate-900 mb-3">{{ g.title }}</h3>
+        <p *ngIf="!g.rows.length" class="text-slate-600">Aucun colis livré sur cette période.</p>
+        <ol class="divide-y divide-slate-100">
+          <li *ngFor="let r of g.rows" class="flex justify-between gap-3 py-2"><span class="min-w-0 truncate">{{ r.name }} <span class="text-slate-600">({{ r.deliveries }} colis)</span></span><strong class="shrink-0">{{ money(r.revenue) }}</strong></li>
+        </ol>
+      </section>
+    </div>
+  </ng-container>
+</div>

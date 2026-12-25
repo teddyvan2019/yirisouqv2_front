@@ -46,6 +46,7 @@
       <ul>
         <li><a routerLink="/" fragment="boutiques" class="inline-block py-1.5 hover:text-white hover:underline underline-offset-4 transition">Boutiques vérifiées</a></li>
         <li *ngIf="!auth.isAuthenticated()"><a routerLink="/auth" [queryParams]="{role: 'VENDOR'}" class="inline-block py-1.5 hover:text-white hover:underline underline-offset-4 transition">Ouvrir une boutique</a></li>
+        <li *ngIf="!auth.isAuthenticated()"><a routerLink="/auth" [queryParams]="{role: 'DELIVERY_AGENCY'}" class="inline-block py-1.5 hover:text-white hover:underline underline-offset-4 transition">Inscrire une agence de livraison</a></li>
         <li *ngIf="auth.isVendor()"><a routerLink="/vendor" [queryParams]="{tab: 'products'}" class="inline-block py-1.5 hover:text-white hover:underline underline-offset-4 transition">Mes produits</a></li>
         <li *ngIf="auth.isVendor()"><a routerLink="/vendor" [queryParams]="{tab: 'orders'}" class="inline-block py-1.5 hover:text-white hover:underline underline-offset-4 transition">Commandes à expédier</a></li>
         <li *ngIf="auth.isVendor()"><a routerLink="/vendor" [queryParams]="{tab: 'store'}" class="inline-block py-1.5 hover:text-white hover:underline underline-offset-4 transition">Ma boutique</a></li>
@@ -55,6 +56,7 @@
     <div>
       <h2 class="text-white font-semibold mb-2">Livraison et compte</h2>
       <ul>
+        <li *ngIf="auth.isAgency()"><a routerLink="/agency" class="inline-block py-1.5 hover:text-white hover:underline underline-offset-4 transition">Mon agence</a></li>
         <li *ngIf="auth.isDelivery()"><a routerLink="/courier" class="inline-block py-1.5 hover:text-white hover:underline underline-offset-4 transition">Mes courses</a></li>
         <li><a routerLink="/track" class="inline-block py-1.5 hover:text-white hover:underline underline-offset-4 transition">Suivre un colis</a></li>
         <li><a routerLink="/compte/suppression" class="inline-block py-1.5 hover:text-white hover:underline underline-offset-4 transition">Supprimer mon compte</a></li>

@@ -7,7 +7,7 @@ import { CurrencyService } from '../../services/currency.service';
 import { DashboardStats, Delivery, Dispute, Order, Paginated, PaymentGateway, PlatformSettings, Product, Store, User } from '../../models/ecommerce.models';
 import { IconName } from '../../components/icon/icons';
 
-type AdminTab = 'overview' | 'gateways' | 'stores' | 'escrow' | 'logistics' | 'catalog' | 'categories' | 'content' | 'disputes' | 'settings';
+type AdminTab = 'overview' | 'gateways' | 'stores' | 'escrow' | 'logistics' | 'agencies' | 'catalog' | 'categories' | 'content' | 'disputes' | 'settings';
 
 @Component({
   selector: 'app-admin',
@@ -21,6 +21,7 @@ export class AdminComponent implements OnInit {
     { id: 'stores', label: 'Boutiques', icon: 'store' },
     { id: 'escrow', label: 'Séquestre', icon: 'lock' },
     { id: 'logistics', label: 'Livraisons', icon: 'bike' },
+    { id: 'agencies', label: 'Agences', icon: 'people' },
     { id: 'catalog', label: 'Produits', icon: 'box' },
     { id: 'categories', label: 'Catégories', icon: 'folder' },
     { id: 'content', label: 'Contenus', icon: 'edit' },
@@ -74,8 +75,6 @@ export class AdminComponent implements OnInit {
   // 5. Logistics Fleet Oversight
   deliveries: Delivery[] = [];
   availableCouriers: User[] = [];
-  couriers: User[] = [];
-  courierMessage = '';
   selectedDelivery?: Delivery;
   showReassignModal = false;
   reassignCourierId?: number;
@@ -127,7 +126,6 @@ export class AdminComponent implements OnInit {
     this.loadStores();
     this.loadOrders();
     this.loadDeliveries();
-    this.loadCouriers();
     this.loadProducts();
     this.loadDisputes();
     this.loadSettings();
@@ -342,24 +340,6 @@ export class AdminComponent implements OnInit {
         this.setPage('deliveries', res.deliveries);
         this.availableCouriers = res.available_couriers || [];
       }
-    });
-  }
-
-  loadCouriers(): void {
-    this.api.get<{ couriers: User[] }>('admin/couriers').subscribe({
-      next: res => this.couriers = res.couriers || []
-    });
-  }
-
-  setCourierActive(courier: User, isActive: boolean): void {
-    this.courierMessage = '';
-    this.api.patch<{ message: string; user: User }>(`admin/users/${courier.id}/status`, { is_active: isActive }).subscribe({
-      next: res => {
-        courier.is_active = res.user.is_active;
-        this.courierMessage = `${courier.name} : ${res.message}`;
-        this.loadDeliveries();
-      },
-      error: err => this.courierMessage = err.error?.message || 'Le compte n\'a pas pu être modifié.'
     });
   }
 

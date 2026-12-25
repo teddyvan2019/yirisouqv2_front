@@ -15,6 +15,7 @@ interface ProductForm {
   stock: number | null;
   low_stock_threshold: number | null;
   unit: string;
+  weight_kg: number | null;
   is_visible: boolean;
   images: string[];
   tiers: { min_quantity: number | null; unit_price: number | null }[];
@@ -42,6 +43,7 @@ export class VendorProductsComponent implements OnInit {
     { id: 'hidden', label: 'Masqués' },
     { id: 'low_stock', label: 'Stock faible' },
     { id: 'out_of_stock', label: 'Rupture' },
+    { id: 'no_weight', label: 'Poids manquant' },
     { id: 'flagged', label: 'Modération' }
   ];
   products: Product[] = [];
@@ -109,7 +111,7 @@ export class VendorProductsComponent implements OnInit {
   create(): void {
     this.openForm({
       name: '', description: '', category_id: null, base_price: null, moq: 1, stock: null,
-      low_stock_threshold: 10, unit: 'pièces', is_visible: true, images: [], tiers: []
+      low_stock_threshold: 10, unit: 'pièces', weight_kg: null, is_visible: true, images: [], tiers: []
     });
   }
 
@@ -124,6 +126,7 @@ export class VendorProductsComponent implements OnInit {
       stock: p.stock,
       low_stock_threshold: p.low_stock_threshold ?? 10,
       unit: p.unit,
+      weight_kg: p.weight_kg ?? null,
       is_visible: copy ? false : p.is_visible !== false,
       images: [...(p.images || [])],
       tiers: (p.tiers || []).map(t => ({ min_quantity: t.min_quantity, unit_price: Number(t.unit_price) }))
@@ -198,6 +201,7 @@ export class VendorProductsComponent implements OnInit {
     if (!(Number(form.base_price) > 0)) return 'Indiquez un prix supérieur à 0.';
     if (!(Number(form.moq) >= 1)) return 'La quantité minimale doit être d\'au moins 1.';
     if (form.stock === null || form.stock < 0) return 'Indiquez le stock disponible (0 si vous êtes en rupture).';
+    if (!(Number(form.weight_kg) > 0)) return 'Indiquez le poids d\'une unité, emballage compris : il sert à calculer la livraison.';
     if (form.images.length === 0) return 'Ajoutez au moins une image.';
     if (form.tiers.some(t => !(Number(t.min_quantity) >= 1) || !(Number(t.unit_price) > 0))) return 'Complétez la quantité et le prix de chaque palier.';
     if (new Set(form.tiers.map(t => Number(t.min_quantity))).size !== form.tiers.length) return 'Deux paliers commencent à la même quantité.';

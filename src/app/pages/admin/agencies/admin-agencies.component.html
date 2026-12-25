@@ -1,0 +1,119 @@
+<div class="space-y-6 text-sm">
+  <p *ngIf="message" role="status" class="bg-emerald-50 text-emerald-900 font-bold p-3 rounded-lg border border-emerald-200">{{ message }}</p>
+  <p *ngIf="error" role="alert" class="bg-red-50 text-red-800 font-bold p-3 rounded-lg border border-red-200">{{ error }}</p>
+
+  <ng-container *ngIf="!detail">
+    <section class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">Agences de livraison</h2>
+        <p class="text-slate-600">Chaque agence vérifie ses livreurs et répond de leurs courses. Les dossiers à examiner sont en tête.</p>
+      </div>
+      <div *ngIf="agencies?.length" class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead><tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+            <th class="p-3">Agence</th><th class="p-3">Statut</th><th class="p-3 text-right">Livreurs actifs</th><th class="p-3 text-right">En cours</th>
+            <th class="p-3 text-right">Livrées</th><th class="p-3 text-right">Échecs</th><th class="p-3 text-right">Litiges ouverts / total</th><th class="p-3 text-right">Chiffre d'affaires</th><th class="p-3"><span class="sr-only">Action</span></th>
+          </tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr *ngFor="let a of agencies">
+              <td class="p-3"><strong class="text-slate-900">{{ a.name }}</strong><span class="block text-slate-600">{{ a.city ? a.city + ', ' : '' }}{{ a.country }}</span></td>
+              <td class="p-3"><ng-container *ngTemplateOutlet="badge; context: { $implicit: a.status }"></ng-container></td>
+              <td class="p-3 text-right">{{ a.active_couriers_count }}</td><td class="p-3 text-right">{{ a.active_deliveries_count }}</td>
+              <td class="p-3 text-right">{{ a.delivered_count }}</td>
+              <td class="p-3 text-right" [class.text-red-700]="a.failed_count" [class.font-bold]="a.failed_count">{{ a.failed_count }}</td>
+              <td class="p-3 text-right" [class.text-red-700]="a.open_disputes_count" [class.font-bold]="a.open_disputes_count">{{ a.open_disputes_count }} / {{ a.disputes_count }}</td>
+              <td class="p-3 text-right whitespace-nowrap">{{ currency.formatIn(a.revenue || 0, a.currency) }}<span *ngIf="a.status === 'APPROVED' && !a.rates_count" class="block text-amber-800">Aucun tarif</span></td>
+              <td class="p-3 text-right"><button type="button" (click)="open(a.id)" [attr.aria-label]="'Ouvrir ' + a.name" class="font-bold px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 whitespace-nowrap">{{ a.status === 'PENDING' ? 'Examiner' : 'Ouvrir' }}</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p *ngIf="agencies?.length === 0" class="text-slate-600">Aucune agence inscrite.</p>
+    </section>
+
+    <section *ngIf="unattached.length" class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+      <h2 class="text-lg font-bold text-slate-900">Livreurs sans agence</h2>
+      <p class="text-slate-600">Ces anciens comptes ne peuvent plus prendre de course. Rattachez-les à une agence, qui vérifiera leur identité.</p>
+      <div *ngFor="let c of unattached" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+        <div><strong class="text-slate-900">{{ c.name }}</strong><span class="block text-slate-600">{{ c.email }}, {{ c.phone || 'téléphone non renseigné' }}</span></div>
+        <div class="flex flex-wrap gap-2">
+          <select [(ngModel)]="chosenAgency[c.id]" [attr.aria-label]="'Agence de ' + c.name" class="border border-slate-300 rounded-lg px-3 py-2 bg-white">
+            <option [ngValue]="undefined" disabled>Choisir une agence</option><option *ngFor="let a of approved" [ngValue]="a.id">{{ a.name }}</option>
+          </select>
+          <button type="button" (click)="attach(c)" [disabled]="busy || !chosenAgency[c.id]" class="font-bold px-3 py-2 rounded-lg bg-alibaba-action text-white disabled:opacity-50">Rattacher</button>
+          <button *ngIf="c.is_active" type="button" (click)="block(c, true)" [disabled]="busy" class="font-bold px-3 py-2 rounded-lg bg-red-50 text-red-700 border border-red-200">Désactiver</button>
+        </div>
+      </div>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="detail as d">
+    <button type="button" (click)="back()" class="font-bold text-slate-700 underline"><app-icon name="back"></app-icon> Toutes les agences</button>
+    <section class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+      <h2 class="text-lg font-bold text-slate-900">{{ d.agency.name }} <ng-container *ngTemplateOutlet="badge; context: { $implicit: d.agency.status }"></ng-container></h2>
+      <dl class="grid sm:grid-cols-2 gap-x-8 gap-y-3">
+        <div><dt class="text-slate-600">Responsable</dt><dd class="font-semibold text-slate-900">{{ d.agency.manager_name || 'Non renseigné' }}</dd></div>
+        <div><dt class="text-slate-600">Numéro d'entreprise</dt><dd class="font-semibold text-slate-900">{{ d.agency.business_number || 'Non renseigné' }}</dd></div>
+        <div><dt class="text-slate-600">Adresse</dt><dd class="font-semibold text-slate-900">{{ d.agency.address }} {{ d.agency.city }}, {{ d.agency.country }}</dd></div>
+        <div><dt class="text-slate-600">Contact</dt><dd class="font-semibold text-slate-900">{{ d.agency.phone }}<span class="block">{{ d.agency.email || d.agency.user?.email }}</span></dd></div>
+        <div *ngIf="d.agency.terms_accepted_at"><dt class="text-slate-600">Responsabilité acceptée le</dt><dd class="font-semibold text-slate-900">{{ d.agency.terms_accepted_at | date:'dd/MM/yyyy à HH:mm' }}</dd></div>
+        <div *ngIf="d.agency.review_note"><dt class="text-slate-600">Dernier motif</dt><dd class="font-semibold text-slate-900 whitespace-pre-line">{{ d.agency.review_note }}</dd></div>
+      </dl>
+      <div><h3 class="font-bold text-slate-900">Pièces de l'agence</h3>
+        <app-kyc-documents [documents]="d.agency.documents || []" [required]="d.required_documents" viewUrl="admin/kyc-documents"></app-kyc-documents></div>
+
+      <div *ngIf="d.agency.status !== 'DRAFT' && d.agency.status !== 'REJECTED'" class="border-t border-slate-200 pt-4 space-y-3">
+        <div *ngIf="d.agency.status !== 'SUSPENDED'">
+          <label for="agencyNote" class="block text-xs font-bold text-slate-700 mb-1">Motif {{ d.agency.status === 'PENDING' ? 'en cas de refus' : 'de la suspension' }}, visible par l'agence</label>
+          <textarea id="agencyNote" rows="2" maxlength="1000" [(ngModel)]="note" class="w-full border border-slate-300 rounded-lg px-3 py-2"></textarea>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button *ngIf="d.agency.status !== 'APPROVED'" type="button" (click)="decide('APPROVED')" [disabled]="busy" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 rounded-lg disabled:opacity-50">{{ d.agency.status === 'PENDING' ? 'Agréer l\'agence' : 'Lever la suspension' }}</button>
+          <button *ngIf="d.agency.status === 'PENDING'" type="button" (click)="decide('REJECTED')" [disabled]="busy" class="bg-red-50 text-red-700 border border-red-200 font-bold px-5 py-2.5 rounded-lg disabled:opacity-50">Refuser le dossier</button>
+          <button *ngIf="d.agency.status === 'APPROVED'" type="button" (click)="decide('SUSPENDED')" [disabled]="busy" class="bg-red-50 text-red-700 border border-red-200 font-bold px-5 py-2.5 rounded-lg disabled:opacity-50">Suspendre l'agence</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+      <h3 class="text-lg font-bold text-slate-900">Tarifs</h3>
+      <p *ngIf="!d.agency.rates?.length" class="text-slate-600">Aucun tarif : l'agence n'est pas proposée aux acheteurs.</p>
+      <ul class="divide-y divide-slate-100">
+        <li *ngFor="let r of d.agency.rates" class="flex flex-wrap justify-between gap-3 py-2">
+          <span>{{ r.from_city || 'Tout le pays' }}, {{ r.from_country }} vers {{ r.to_city || 'tout le pays' }}, {{ r.to_country }}</span>
+          <strong><ng-container *ngIf="r.weight_tiers?.length; else single"><ng-container *ngFor="let t of r.weight_tiers; let last = last">{{ t.up_to_kg === null ? 'au-delà' : 'jusqu\'à ' + (t.up_to_kg | number:'1.0-3') + ' kg' }} : {{ currency.formatIn(t.price, d.agency.currency) }}{{ last ? '' : ' ; ' }}</ng-container></ng-container><ng-template #single>{{ currency.formatIn(r.price, d.agency.currency) }}</ng-template>{{ r.value_percent ? ' + ' + r.value_percent + ' %' : '' }}, {{ r.delay_days }} j</strong>
+        </li>
+      </ul>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-200 p-6">
+      <h3 class="text-lg font-bold text-slate-900">Livreurs</h3>
+      <p *ngIf="!d.couriers.length" class="text-slate-600">Aucun livreur inscrit.</p>
+      <div *ngFor="let c of d.couriers" class="border-t border-slate-100 mt-3 pt-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div><strong class="text-slate-900">{{ c.name }}</strong>, {{ c.status | label:'courier' }}
+            <span class="block text-slate-600">{{ c.phone }}, {{ c.email }}</span></div>
+          <div class="flex gap-2">
+            <button type="button" (click)="openCourier = openCourier === c.id ? undefined : c.id" [attr.aria-expanded]="openCourier === c.id" class="font-bold px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Dossier</button>
+            <button *ngIf="c.status !== 'BLOCKED'" type="button" (click)="block(c, true)" [disabled]="busy" class="font-bold px-3 py-2 rounded-lg bg-red-50 text-red-700 border border-red-200">Bloquer</button>
+            <button *ngIf="c.status === 'BLOCKED'" type="button" (click)="block(c, false)" [disabled]="busy" class="font-bold px-3 py-2 rounded-lg border border-slate-300 bg-white">Lever le blocage</button>
+          </div>
+        </div>
+        <div *ngIf="openCourier === c.id" class="mt-3 bg-slate-50 rounded-lg p-4 space-y-2">
+          <p>{{ c.id_type | label:'idType' }} {{ c.id_number }}<ng-container *ngIf="c.id_expires_at">, expire le {{ c.id_expires_at | date:'dd/MM/yyyy' }}</ng-container></p>
+          <p>{{ c.birth_date ? 'Date de naissance : ' + (c.birth_date | date:'dd/MM/yyyy') : '' }} {{ c.address }}</p>
+          <p>{{ c.vehicle_type | label:'vehicle' }} {{ c.vehicle_plate }}</p>
+          <p *ngIf="c.verified_at" class="text-emerald-800">Identité certifiée par l'agence le {{ c.verified_at | date:'dd/MM/yyyy' }}</p>
+          <p *ngIf="c.missing.length" class="text-amber-800">Il manque : {{ c.missing.join(', ') }}</p>
+          <app-kyc-documents [documents]="c.documents" [required]="c.required_documents" viewUrl="admin/kyc-documents"></app-kyc-documents>
+        </div>
+      </div>
+    </section>
+  </ng-container>
+</div>
+
+<ng-template #badge let-status>
+  <span class="text-xs font-bold px-2 py-0.5 rounded-full whitespace-nowrap" [ngClass]="{
+    'bg-emerald-100 text-emerald-800': status === 'APPROVED', 'bg-amber-100 text-amber-900': status === 'PENDING',
+    'bg-slate-100 text-slate-700': status === 'DRAFT', 'bg-red-100 text-red-800': status === 'REJECTED' || status === 'SUSPENDED' }">{{ status | label:'agency' }}</span>
+</ng-template>
