@@ -25,6 +25,9 @@
       <p *ngIf="!file.stats.rates && file.agency.status === 'APPROVED' && activeTab !== 'rates'" class="bg-amber-50 text-amber-900 text-sm p-4 rounded-xl border border-amber-200">
         Fixez vos tarifs pour être proposé aux acheteurs et payé pour vos livraisons. <button type="button" (click)="open('rates')" class="font-bold underline">Fixer mes tarifs</button>
       </p>
+      <p *ngIf="file.stats.ids_to_renew && activeTab !== 'couriers'" class="bg-amber-50 text-amber-900 text-sm p-4 rounded-xl border border-amber-200">
+        Pièces d'identité à renouveler : {{ file.stats.ids_to_renew }}. Un livreur dont la pièce a expiré ne peut plus prendre de course. <button type="button" (click)="open('couriers')" class="font-bold underline">Voir les livreurs</button>
+      </p>
       <nav aria-label="Espace agence" class="flex gap-1 border-b border-slate-200 overflow-x-auto overflow-y-hidden">
         <button *ngFor="let tab of tabs" type="button" (click)="open(tab.id)" [attr.aria-current]="activeTab === tab.id ? 'page' : null"
           [ngClass]="activeTab === tab.id ? 'border-alibaba-action text-slate-900' : 'border-transparent text-slate-600 hover:text-slate-900'"

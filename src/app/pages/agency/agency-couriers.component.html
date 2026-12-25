@@ -18,7 +18,8 @@
             'bg-slate-100 text-slate-700': c.status === 'SUSPENDED', 'bg-red-100 text-red-800': c.status === 'BLOCKED' }">{{ c.status | label:'courier' }}</span>
         </div>
         <div class="text-slate-600">{{ c.phone }}<ng-container *ngIf="c.vehicle_type">, {{ c.vehicle_type | label:'vehicle' }} {{ c.vehicle_plate }}</ng-container></div>
-        <div *ngIf="c.missing.length" class="text-xs text-amber-800">Il manque : {{ c.missing.join(', ') }}</div>
+        <div *ngIf="c.status === 'ACTIVE' && idNotice(c) as notice" class="text-xs font-bold" [ngClass]="c.id_days_left! < 0 ? 'text-red-800' : 'text-amber-800'">{{ notice }}</div>
+        <div *ngIf="c.status !== 'ACTIVE' && c.missing.length" class="text-xs text-amber-800">Il manque : {{ c.missing.join(', ') }}</div>
       </div>
       <button type="button" (click)="edit(c)" [attr.aria-label]="'Ouvrir le dossier de ' + c.name" class="text-xs font-bold px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50">Ouvrir le dossier</button>
     </li>
@@ -31,12 +32,14 @@
     <span *ngIf="selected" class="text-sm font-semibold text-slate-600">: {{ selected.status | label:'courier' }}</span></h2>
   <p *ngIf="selected?.status === 'BLOCKED'" class="bg-red-50 text-red-800 text-sm font-bold p-3 rounded-lg border border-red-200">YiriSouq a bloqué ce livreur. Contactez le support.</p>
 
+  <p *ngIf="selected?.status === 'ACTIVE' && idNotice(selected!) as notice" class="bg-amber-50 text-amber-900 text-sm p-3 rounded-lg border border-amber-200">{{ notice }} Pour la renouveler : suspendez le livreur, mettez à jour sa pièce, puis réactivez-le.</p>
+
   <fieldset [disabled]="!editable" class="bg-white rounded-xl border border-slate-200 p-5 grid sm:grid-cols-2 gap-4">
     <legend class="sr-only">Informations du livreur</legend>
     <div><label for="cName" class="block text-xs font-bold text-slate-700 mb-1">Nom complet, comme sur la pièce d'identité *</label><input id="cName" name="name" [(ngModel)]="form.name" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
     <div><label for="cPhone" class="block text-xs font-bold text-slate-700 mb-1">Téléphone *</label><app-phone-input class="block text-sm" inputId="cPhone" [(value)]="form.phone"></app-phone-input></div>
-    <div class="sm:col-span-2"><label for="cEmail" class="block text-xs font-bold text-slate-700 mb-1">E-mail *</label><input id="cEmail" name="email" type="email" [(ngModel)]="form.email" [readonly]="!!selected" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white read-only:bg-slate-50" />
-      <p class="text-xs text-slate-600 mt-1">Le livreur y reçoit le lien pour choisir son mot de passe, une fois activé.</p></div>
+    <div class="sm:col-span-2"><label for="cEmail" class="block text-xs font-bold text-slate-700 mb-1">E-mail *</label><input id="cEmail" name="email" type="email" [(ngModel)]="form.email" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+      <p class="text-xs text-slate-600 mt-1">Le livreur y reçoit le lien pour choisir son mot de passe, une fois activé.<ng-container *ngIf="selected"> Si vous changez l'adresse, l'ancienne perd tout accès et une nouvelle invitation part à l'activation.</ng-container></p></div>
     <ng-container *ngIf="selected">
       <div><label for="cBirth" class="block text-xs font-bold text-slate-700 mb-1">Date de naissance *</label><input id="cBirth" name="birth" type="date" [(ngModel)]="form.birth_date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
       <div><label for="cAddress" class="block text-xs font-bold text-slate-700 mb-1">Adresse *</label><input id="cAddress" name="address" [(ngModel)]="form.address" maxlength="255" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>

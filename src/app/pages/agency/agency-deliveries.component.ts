@@ -44,7 +44,7 @@ export class AgencyDeliveriesComponent implements OnInit {
     ];
     this.api.get<{ couriers: AgencyCourier[] }>('agency/couriers').subscribe({
       next: res => {
-        this.couriers = res.couriers.filter(c => c.status === 'ACTIVE');
+        this.couriers = res.couriers.filter(c => c.status === 'ACTIVE' && (c.id_days_left ?? 0) >= 0);
         this.couriersLoaded = true;
       }
     });

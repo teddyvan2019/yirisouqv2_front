@@ -131,6 +131,16 @@ export class CheckoutComponent implements OnInit {
     return !!this.deliveries?.some(s => s.max_weight_kg != null);
   }
 
+  /** Des agences desservent le pays, mais pas la ville saisie. */
+  get unservedCity(): boolean {
+    return !!this.deliveries?.some(s => s.served_cities?.length);
+  }
+
+  chooseCity(city: string): void {
+    this.shippingCity = city;
+    this.quoteDeliveries(0);
+  }
+
   get amountDue(): string {
     const goods = this.isQuote ? this.total : this.currencyService.convert(this.total);
     return this.currencyService.formatIn(goods + this.deliveryTotal, this.orderCurrency);
@@ -236,6 +246,10 @@ export class CheckoutComponent implements OnInit {
       return;
     }
 
+    if (this.unservedCity) {
+      this.errorMessage = 'Aucune agence ne livre dans cette ville. Choisissez une ville desservie.';
+      return;
+    }
     if (this.tooHeavy) {
       this.errorMessage = 'Un colis est trop lourd pour être livré à cette adresse.';
       return;

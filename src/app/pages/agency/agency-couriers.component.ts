@@ -36,6 +36,14 @@ export class AgencyCouriersComponent implements OnInit {
     return ['MOTO', 'CAR', 'VAN'].includes(this.form.vehicle_type || '');
   }
 
+  /** Pièce expirée, ou qui expire dans moins de 30 jours. */
+  idNotice(courier: AgencyCourier): string {
+    const days = courier.id_days_left;
+    if (days == null || days >= 30) return '';
+    if (days < 0) return 'Pièce d\'identité expirée : ce livreur ne peut plus prendre de course.';
+    return days === 0 ? 'La pièce d\'identité expire aujourd\'hui.' : `La pièce d'identité expire dans ${days} jour${days > 1 ? 's' : ''}.`;
+  }
+
   ngOnInit(): void {
     this.load();
   }
@@ -61,7 +69,7 @@ export class AgencyCouriersComponent implements OnInit {
 
   save(activate = false): void {
     this.error = this.message = '';
-    if (!this.form.name.trim() || !this.form.phone || (this.selected === null && !this.form.email.trim())) {
+    if (!this.form.name.trim() || !this.form.phone || !this.form.email.trim()) {
       this.error = 'Indiquez le nom, l\'e-mail et le téléphone du livreur.';
       return;
     }

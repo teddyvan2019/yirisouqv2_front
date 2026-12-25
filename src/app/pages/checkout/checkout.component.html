@@ -178,7 +178,11 @@
               <strong class="text-sm text-slate-900 whitespace-nowrap">{{ currencyService.formatIn(o.fee, o.currency) }}</strong>
             </label>
             <p *ngIf="s.max_weight_kg != null" role="alert" class="bg-red-50 text-red-800 p-3 rounded-lg border border-red-200"><strong>Colis trop lourd.</strong> Aucune agence ne transporte plus de {{ s.max_weight_kg | number:'1.0-3' }} kg sur ce trajet. <ng-container *ngIf="!isQuote">Réduisez la quantité pour pouvoir commander.</ng-container><ng-container *ngIf="isQuote">Ce devis ne peut pas être livré à cette adresse.</ng-container></p>
-            <p *ngIf="!s.offers.length && s.max_weight_kg == null" class="bg-amber-50 text-amber-900 p-3 rounded-lg border border-amber-200">Aucune agence n'affiche encore de prix pour ce trajet. Vous pouvez commander sans frais de livraison : la course sera proposée à toutes nos agences, sans délai garanti.</p>
+            <div *ngIf="s.served_cities?.length" role="alert" class="bg-red-50 text-red-800 p-3 rounded-lg border border-red-200 space-y-2">
+              <p><strong>Ville non desservie.</strong> Aucune agence ne livre à « {{ shippingCity.trim() }} ». Vérifiez la ville ou choisissez une ville desservie. Le quartier s'écrit dans l'adresse.</p>
+              <div class="flex flex-wrap gap-2"><button *ngFor="let city of s.served_cities" type="button" (click)="chooseCity(city)" class="border border-red-300 bg-white hover:bg-red-100 font-bold px-3 py-2 rounded-lg">{{ city }}</button></div>
+            </div>
+            <p *ngIf="!s.offers.length && s.max_weight_kg == null && !s.served_cities?.length" class="bg-amber-50 text-amber-900 p-3 rounded-lg border border-amber-200">Aucune agence n'affiche encore de prix pour ce trajet. Vous pouvez commander sans frais de livraison : la course sera proposée à toutes nos agences, sans délai garanti.</p>
           </fieldset>
         </section>
 
@@ -336,7 +340,7 @@
 
           <button 
             (click)="submitOrder()"
-            [disabled]="isSubmitting || (!!shippingCity.trim() && !deliveries) || tooHeavy || !selectedGatewayCode || (isQuote && !quote?.can_order)"
+            [disabled]="isSubmitting || (!!shippingCity.trim() && !deliveries) || tooHeavy || unservedCity || !selectedGatewayCode || (isQuote && !quote?.can_order)"
             class="w-full bg-alibaba-action hover:bg-alibaba-press text-white font-bold text-sm h-12 rounded-lg transition flex items-center justify-center gap-2 disabled:opacity-50">
             <app-icon *ngIf="isSubmitting" name="sync" class="animate-spin mr-2"></app-icon>
             <span>Payer {{ amountDue }}</span>

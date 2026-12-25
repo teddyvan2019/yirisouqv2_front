@@ -95,6 +95,8 @@ export interface StoreDelivery {
   weight_kg?: number | null;
   /** Renseigné si le colis est trop lourd pour toutes les agences du trajet : commande impossible. */
   max_weight_kg?: number | null;
+  /** Rempli si des agences desservent le pays mais pas la ville saisie : commande impossible. */
+  served_cities?: string[];
   offers: { agency_id: number; name: string; fee: number; currency: string; delay_days: number }[];
 }
 
@@ -102,7 +104,7 @@ export interface AgencyFile {
   agency: DeliveryAgency;
   required_documents: Record<string, boolean>;
   missing: string[];
-  stats: { rates: number; active: number; delivered: number; failed: number; open_disputes: number; couriers: number };
+  stats: { rates: number; active: number; delivered: number; failed: number; open_disputes: number; couriers: number; ids_to_renew: number };
 }
 
 /** Dossier d'un livreur, visible de son agence et de l'administrateur. */
@@ -124,6 +126,8 @@ export interface AgencyCourier {
   required_documents: Record<string, boolean>;
   documents: KycDocument[];
   missing: string[];
+  /** Jours avant l'expiration de la pièce d'identité ; négatif si elle a expiré. */
+  id_days_left?: number | null;
 }
 
 export interface Store {

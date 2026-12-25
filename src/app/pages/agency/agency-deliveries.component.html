@@ -6,7 +6,7 @@
   </div>
 
   <p *ngIf="approved && couriersLoaded && !couriers.length" class="bg-amber-50 text-amber-900 text-sm p-4 rounded-xl border border-amber-200">
-    Il faut au moins un livreur actif pour prendre une course.
+    Il faut au moins un livreur actif, avec une pièce d'identité valable, pour prendre une course.
     <button type="button" (click)="addCourier.emit()" class="font-bold underline">Gérer les livreurs</button>
   </p>
   <p *ngIf="message" role="status" class="bg-emerald-50 text-emerald-900 text-sm font-bold p-3 rounded-lg border border-emerald-200">{{ message }}</p>
