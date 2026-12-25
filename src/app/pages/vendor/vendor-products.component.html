@@ -117,13 +117,14 @@
   </section>
 
   <section class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
-    <h3 class="text-sm font-bold">Stock, poids et publication</h3>
+    <h3 class="text-sm font-bold">Stock, caractéristiques et publication</h3>
     <div class="grid sm:grid-cols-2 gap-4">
       <div><label for="pStock" class="block text-xs font-bold text-slate-700 mb-1">Stock disponible *</label><input id="pStock" name="stock" type="number" min="0" step="1" [(ngModel)]="f.stock" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
       <div><label for="pLow" class="block text-xs font-bold text-slate-700 mb-1">M'alerter quand le stock atteint</label><input id="pLow" name="low" type="number" min="0" step="1" [(ngModel)]="f.low_stock_threshold" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" /></div>
       <div><label for="pWeight" class="block text-xs font-bold text-slate-700 mb-1">Poids d'une unité en kg, emballage compris *</label><input id="pWeight" name="weight" type="number" min="0.001" step="any" [(ngModel)]="f.weight_kg" aria-describedby="pWeightHelp" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
         <p id="pWeightHelp" class="text-xs text-slate-600 mt-1">Une unité = ce que l'acheteur compte dans son panier ({{ f.unit || 'pièces' }}). 0,2 pour 200 g.</p></div>
     </div>
+    <app-product-details-fields [details]="f" class="block"></app-product-details-fields>
     <label class="flex items-start gap-3 text-sm"><input type="checkbox" name="visible" [(ngModel)]="f.is_visible" class="mt-1" />
       <span><strong>Visible dans le catalogue</strong><br /><span class="text-xs text-slate-600">Décochez pour garder un brouillon ou suspendre la vente.</span></span></label>
   </section>

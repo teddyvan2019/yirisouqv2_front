@@ -21,6 +21,7 @@ import { AdminComponent } from './pages/admin/admin.component';
 import { AdminImageFieldComponent } from './pages/admin/image-field/admin-image-field.component';
 import { AdminCategoriesComponent } from './pages/admin/categories/admin-categories.component';
 import { AdminSiteContentComponent } from './pages/admin/site-content/admin-site-content.component';
+import { ProductDetailsFieldsComponent } from './components/product-details-fields/product-details-fields.component';
 import { AdminProductFormComponent } from './pages/admin/product-form/admin-product-form.component';
 import { AdminStoreFormComponent } from './pages/admin/store-form/admin-store-form.component';
 import { VendorComponent } from './pages/vendor/vendor.component';
@@ -68,6 +69,7 @@ import { AppErrorHandler } from './services/notice.service';
     AdminCategoriesComponent,
     AdminSiteContentComponent,
     AdminProductFormComponent,
+    ProductDetailsFieldsComponent,
     AdminStoreFormComponent,
     VendorComponent,
     VendorDashboardComponent,

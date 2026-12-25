@@ -1,3 +1,4 @@
+import { cleanDetails, detailsError } from '../../components/product-details-fields/product-details';
 import { convertToParamMap } from '@angular/router';
 import { BehaviorSubject, of } from 'rxjs';
 import { AuthComponent } from '../auth/auth.component';
@@ -38,5 +39,17 @@ describe('Espace boutique', () => {
     const auth = new AuthComponent({} as any, {} as any, route as any);
     auth.ngOnInit();
     expect([auth.mode, auth.regRole]).toEqual(['register', 'VENDOR']);
+  });
+});
+
+describe('caractéristiques du produit', () => {
+  const details = { length_cm: null, width_cm: null, height_cm: null, specs: [] };
+
+  it('ignore les lignes vides et refuse les saisies incomplètes', () => {
+    expect(cleanDetails({ ...details, specs: [{ name: ' Couleur ', value: 'Bleu' }, { name: '', value: ' ' }] }).specs).toEqual([{ name: 'Couleur', value: 'Bleu' }]);
+    expect(detailsError(details)).toBe('');
+    expect(detailsError({ ...details, length_cm: 30 })).toContain('largeur');
+    expect(detailsError({ ...details, specs: [{ name: 'Couleur', value: '' }] })).toContain('Complétez');
+    expect(detailsError({ ...details, specs: [{ name: 'Couleur', value: 'Bleu' }, { name: 'couleur', value: 'Vert' }] })).toContain('même nom');
   });
 });
